@@ -130,6 +130,8 @@ if str_contains "$LINE" "host"; then
 if str_starts_with "$LINE" "host"; then
 ```
 
+> **Operational functions with an `is_` prefix**: `fs_is_plain_text`, `fs_is_world_writable` and `fs_is_owned_by_current_user` keep the `is_` prefix for continuity with the filesystem family even though they are **operational** (they rely on external tools and return `2` for a missing argument). They are documented as operational in the [File System Checks](#2-file-system-checks-fssh) section; renaming them is out of scope for a PATCH or MINOR release.
+
 ### Symmetric families
 
 Related functions follow a predictable pattern and differ only in a small, regular suffix. New variants of an existing operation extend the family; they never introduce a one-off name.
@@ -283,6 +285,17 @@ POSHLI distinguishes boolean predicates from operational functions:
 | `1` | Condition not met (`false`), invalid input, or input the operation cannot handle correctly. |
 | `2` | Invalid usage in an operational function (for example, a missing mandatory argument). |
 
+### Operational status `1`: negative result vs. evaluation failure
+
+For operational functions, status `1` covers both a negative answer and a failure to evaluate. The two are distinguished by **stderr**, not by the return code:
+
+- **Status `1` with empty stdout and empty stderr** is a negative result (for example, `fs_is_world_writable` when the others-write bit is clear, `fs_is_plain_text` when the content is not plain text, `fs_is_owned_by_current_user` when the owner differs).
+- **Status `1` with a diagnostic on stderr** means the operation could not be evaluated (for example, `ls`/`id` failed, its output was unparsable, or a write error occurred). No stdout is produced in that case.
+
+Callers that only need the boolean result can ignore stderr; callers that must distinguish "no" from "could not evaluate" capture stderr.
+
+The same convention applies to `num_to_decimal` and `num_randomize`: invalid input returns `1` silently, while an out-of-range value, an `awk` failure or a write error returns `1` with a diagnostic on stderr.
+
 ---
 
 ### 1. Numbers and Types (`num.sh`)
@@ -368,14 +381,14 @@ The external `base64` command is **not** used: it is not specified by POSIX and 
 
 | Function | Description |
 | :--- | :--- |
-| `encoding_base64_encode <str>` | Prints `$1` encoded in standard Base64 as a single line. Extra arguments are ignored. Returns 0 on success; 1 if encoding fails, including `od` or `wc` unavailable or producing inconsistent output (no partial Base64 output is emitted on error), or a write error while printing the result; 2 if no argument is passed. |
+| `encoding_base64_encode <str>` | Prints `$1` encoded in standard Base64 as a single line with no trailing newline. Extra arguments are ignored. Returns 0 on success; 1 if encoding fails, including `od` or `wc` unavailable or producing inconsistent output (no partial Base64 output is emitted on error), or a write error while printing the result; 2 if no argument is passed. |
 | `encoding_base64_decode <str>` | Decodes strict standard Base64 (RFC 4648) from `$1` and writes decoded bytes directly to stdout. The empty string is valid and produces no output. Extra arguments are ignored. Returns 1 if the input is invalid, decoding fails, or a write error occurs while writing the decoded bytes; 2 if no argument is passed. |
 
 `encoding_base64_decode` accepts only the standard alphabet (`A-Z a-z 0-9 + /`), correct `=` padding, and a length multiple of 4. It rejects whitespace, line breaks, base64url (`-`/`_`), missing padding, and malformed padding. When POSHLI's validation rejects the input, no output is produced.
 
 > Base64 is an encoding, not an encryption: it provides no confidentiality.
 >
-> Capturing output with `$(...)` is not suitable for binary/NUL data and removes trailing newlines. Redirect decoded binary output to a file instead.
+> Capturing with `$(...)`: `encoding_base64_encode` returns ASCII text with no trailing newline, so command substitution preserves it exactly. `encoding_base64_decode` writes raw bytes; `$(...)` cannot hold NUL and removes trailing newlines, so redirect or pipe decoded binary output instead.
 >
 > The decoded bytes are written with `printf` using the escape text as the **format operand** (three-digit octal escapes, with `%` doubled). This is deliberate: the `%b` conversion of the `printf` implementation shared by FreeBSD and macOS renders its argument with `%s` and stops at the first NUL byte, so NUL could not be written through `%b`. The format-operand path writes the converted bytes with a length-aware `fwrite`, so `encoding_base64_decode` writes all 256 byte values, NUL included, on every shell whose `printf` supports the format operand escapes.
 
@@ -444,6 +457,7 @@ The case-mapping data embedded in `src/case_data.sh` and in the generated `poshl
 - `fs_is_world_writable` checks the others-write mode bit only, through `command ls -ldL`. It does not detect ACLs, read-only mounts or immutable attributes, has a TOCTOU window, and reports an `ls` failure with a diagnostic and status `1`. `ls` is a POSIX utility; its memory safety is the tool's responsibility.
 - `fs_is_owned_by_current_user` compares the numeric owner field of `ls -nldL` with the effective UID from `id -u`. It follows symlinks and returns `1` silently for a missing path, a dangling symlink or another type. ACLs, mount options and TOCTOU are out of scope; an `ls`/`id` failure is diagnosed as `1`.
 - `fs_mode_allows` checks mode bits for `user`/`group`/`other` and `r`/`w`/`x`. For `x`, `x`, `s` and `t` count; `S`/`T` do not. ACLs, mounts and TOCTOU are out of scope. `fs_is_world_writable` is the `other w` case.
+- The mode checks (`fs_is_world_writable`, `fs_is_owned_by_current_user`, `fs_mode_allows`) parse the first field of `ls -nldL`/`ls -ldL`. POSIX warns that the `ls -l` mode field may contain implementation-defined file types and permission extensions, so decisions based on it are not portable in general. POSHLi reads only the first 10 mode characters (ignoring the optional alternate-access-method flag such as `+`), accepts only the standard POSIX characters, and fails closed with a diagnostic on any unrecognised output.
 - `ls` and `id` remain POSIX utilities; their memory safety is the tools' responsibility. BusyBox builds that resolve them as applets may ignore the PATH shims, so those forced test branches are documented `[SKIP]` entries.
 
 ---

@@ -159,7 +159,7 @@ POSHLI follows Semantic Versioning using the format:
 MAJOR.MINOR.PATCH
 ```
 
-The current version is exposed as `POSHLI_VERSION` (see [Library Metadata](#library-metadata-core)) and is currently `0.0.1`.
+The current version is exposed as `POSHLI_VERSION` (see [Library Metadata](#library-metadata-core)) and is currently `0.0.2`.
 
 ### PATCH — compatible fixes
 
@@ -292,7 +292,7 @@ Every public function is classified with the [dependency levels](#dependency-lev
 
 | Variable | Description |
 | :--- | :--- |
-| `POSHLI_VERSION` | Constant string exposed by the loaded library containing the current POSHLI release version (e.g. `'0.0.1'`). |
+| `POSHLI_VERSION` | Constant string exposed by the loaded library containing the current POSHLI release version (e.g. `'0.0.2'`). |
 
 ---
 

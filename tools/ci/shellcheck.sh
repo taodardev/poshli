@@ -6,11 +6,11 @@
 #  Copyright (C) Taodar
 #  This file is part of POSHLI. See LICENSE for the full license text.
 #
-#  Runs "shellcheck -s sh --format=gcc" over the sources, the tests and the
-#  generated bundle, and compares the sorted output with the checked-in
-#  baseline. Any new finding, any fixed finding, or any change in the
-#  baseline makes the comparison fail: the baseline must be updated
-#  explicitly.
+#  Runs "shellcheck -s sh --format=gcc" over the sources, the tests, the
+#  shims, the development tools and the generated bundle, and compares the
+#  sorted output with the checked-in baseline. Any new finding, any fixed
+#  finding, or any change in the baseline makes the comparison fail: the
+#  baseline must be updated explicitly.
 #
 #  The baseline is specific to ShellCheck 0.9.0. After an intentional
 #  upgrade, check that the options used here still work and regenerate the
@@ -49,7 +49,9 @@ baseline=tools/ci/shellcheck-baseline.txt
 
 # The positional parameters carry the file list, so no word-splitting
 # suppression is needed.
-set -- poshli.sh src/*.sh tests/*.sh tests/shims/awk tests/shims/od tests/shims/wc tests/shims/id tests/shims/ls tools/ci/portability_run.sh tools/ci/api_inventory.sh tools/ci/check_bashisms.sh
+set -- poshli.sh src/*.sh tests/*.sh tests/shims/awk tests/shims/od tests/shims/wc tests/shims/id tests/shims/ls \
+	tools/ci/portability_run.sh tools/ci/api_inventory.sh tools/ci/check_bashisms.sh tools/ci/shellcheck.sh \
+	tools/bench/encoding.sh tools/spike/run_spike.sh tools/spike/roundtrip_spike.sh
 
 shellcheck -s sh --format=gcc "$@" > "$raw" 2> "$tmpdir/err"
 status=$?

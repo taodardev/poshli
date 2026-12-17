@@ -40,3 +40,4 @@ tests/test_system.sh:16:4: note: Not following: ./../src/system.sh was not speci
 tests/test_time.sh:11:3: note: Not following: ./test_runner.sh was not specified as input (see shellcheck -x). [SC1091]
 tests/test_time.sh:14:4: note: Not following: ./../poshli.sh was not specified as input (see shellcheck -x). [SC1091]
 tests/test_time.sh:16:4: note: Not following: ./../src/time.sh was not specified as input (see shellcheck -x). [SC1091]
+tools/spike/roundtrip_spike.sh:306:55: note: Expressions don't expand in single quotes, use double quotes for that. [SC2016]

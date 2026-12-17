@@ -103,6 +103,7 @@ jobs:
 
       - name: Run POSHLI tests
         run: |
+          cd "$(cygpath -u "$GITHUB_WORKSPACE")"
           make check-bundle
           make test
           make test-bundle

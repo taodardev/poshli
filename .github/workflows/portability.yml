@@ -1,0 +1,108 @@
+# POSHLI - CI portability checks: macOS, FreeBSD, MSYS2 and Cygwin
+#
+# SPDX-License-Identifier: LGPL-3.0-only
+# Copyright (C) Taodar
+# This file is part of POSHLI. See LICENSE for the full license text.
+
+name: POSHLI - Portability
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install GNU Make
+        run: brew install make
+
+      - name: Run POSHLI tests
+        run: |
+          gmake check-bundle
+          gmake test
+          gmake test-bundle
+
+  freebsd:
+    name: FreeBSD
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run tests in FreeBSD VM
+        uses: vmactions/freebsd-vm@v1.6.1
+        with:
+          release: "14.5"
+          prepare: |
+            pkg install -y gmake
+          run: |
+            uname -a
+            gmake check-bundle
+            gmake test
+            gmake test-bundle
+
+  msys2:
+    name: Windows - MSYS2
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Configure line endings
+        shell: pwsh
+        run: git config --global core.autocrlf input
+
+      - uses: actions/checkout@v7
+
+      - uses: msys2/setup-msys2@v2.35.0
+        with:
+          msystem: MSYS
+          update: true
+          install: make gawk coreutils diffutils
+
+      - name: Environment
+        run: uname -a
+
+      - name: Run POSHLI tests
+        run: |
+          make check-bundle
+          make test
+          make test-bundle
+
+  cygwin:
+    name: Windows - Cygwin
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: C:\tools\cygwin\bin\bash.exe --login --norc -eo pipefail -o igncr '{0}'
+    steps:
+      - name: Configure line endings
+        shell: pwsh
+        run: git config --global core.autocrlf input
+
+      - uses: actions/checkout@v7
+
+      - name: Install Cygwin
+        uses: egor-tensin/setup-cygwin@v4.0.5
+        with:
+          packages: make gawk coreutils diffutils grep sed
+
+      - name: Environment
+        run: uname -a
+
+      - name: Run POSHLI tests
+        run: |
+          make check-bundle
+          make test
+          make test-bundle

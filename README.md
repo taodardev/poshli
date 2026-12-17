@@ -189,7 +189,7 @@ From `1.0.0` onward, compatible growth follows the PATCH/MINOR rules and incompa
 
 POSHLI follows a **POSIX-first** dependency policy:
 
-> Poshli prioritizes implementations based on POSIX shell and utilities specified by POSIX. Non-POSIX dependencies must be avoided whenever a reasonable, maintainable POSIX alternative exists.
+> POSHLI prioritizes implementations based on POSIX shell and utilities specified by POSIX. Non-POSIX dependencies must be avoided whenever a reasonable, maintainable POSIX alternative exists.
 
 POSIX-first does **not** mean "pure shell". POSIX utilities such as `awk`, `sed`, `grep`, `tr`, `od`, `printf` or `wc` are part of the allowed model when they provide a clear advantage.
 

@@ -1,0 +1,40 @@
+#!/bin/sh
+#
+# POSHLI - external od shim for failure-injection tests
+#
+# SPDX-License-Identifier: LGPL-3.0-only
+# Copyright (C) Taodar
+# This file is part of POSHLI. See LICENSE for the full license text.
+#
+# Shell functions used as pipeline elements have shell-specific status
+# semantics. This executable keeps the failure-injection tests independent
+# of the shell that runs them.
+#
+# Consume a non-terminal stdin only when this shim is the pipeline consumer,
+# so a producer cannot observe EPIPE and pollute exact stderr assertions.
+# The -N option identifies the library's file-operand invocation
+# (fs_is_plain_text); in that case stdin belongs to the caller and must not
+# be consumed. A terminal stdin is also left untouched so the shim-selection
+# probes do not block.
+_shim_od_read_stdin=1
+for _shim_od_arg do
+	case $_shim_od_arg in
+	-N|-N*) _shim_od_read_stdin=0 ;;
+	esac
+done
+if [ "$_shim_od_read_stdin" -eq 1 ] && [ ! -t 0 ]; then
+	cat >/dev/null 2>/dev/null || :
+fi
+unset _shim_od_read_stdin _shim_od_arg
+
+case ${POSHLI_TEST_OD_MODE:-} in
+	fail) exit 1 ;;
+	missing) exit 127 ;;
+	partial) printf '%s' '97 98'; exit 1 ;;
+	empty) exit 0 ;;
+	truncated) printf '%s' '97 98'; exit 0 ;;
+	outofrange) printf '%s\n' '97 98 300'; exit 0 ;;
+	nonnumeric) printf '%s\n' '97 98 x'; exit 0 ;;
+	extra) printf '%s\n' '97 98 99 100'; exit 0 ;;
+	*) exit 1 ;;
+esac

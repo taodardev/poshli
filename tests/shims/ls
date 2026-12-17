@@ -1,0 +1,25 @@
+#!/bin/sh
+#
+# POSHLI - external ls shim for failure-injection tests
+#
+# SPDX-License-Identifier: LGPL-3.0-only
+# Copyright (C) Taodar
+# This file is part of POSHLI. See LICENSE for the full license text.
+#
+# fs_is_world_writable uses "command ls -ldL"; an executable shim keeps the
+# failure branches deterministic. A function shim would not work because
+# "command" bypasses shell functions.
+#
+# The shim ignores its arguments: the library only reads the first field of
+# the output (the mode string), so "garbage" exercises the unparsable-output
+# branch and "fail" exercises the tool-failure branch. "owner0" prints a
+# synthetic "ls -nldL" line whose numeric owner field is 0, so the
+# fs_is_owned_by_current_user tests can control the owner deterministically
+# instead of depending on who owns a real file such as /etc/passwd.
+
+case ${POSHLI_TEST_LS_MODE:-} in
+	fail) exit 1 ;;
+	garbage) printf '%s\n' 'GARBAGE output, not a mode string'; exit 0 ;;
+	owner0) printf '%s\n' '-rw-r--r-- 1 0 0 0 Jan  1 00:00 poshli-shim'; exit 0 ;;
+	*) exit 1 ;;
+esac

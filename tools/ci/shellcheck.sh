@@ -49,7 +49,7 @@ baseline=tools/ci/shellcheck-baseline.txt
 
 # The positional parameters carry the file list, so no word-splitting
 # suppression is needed.
-set -- poshli.sh src/*.sh tests/*.sh tests/shims/awk tests/shims/od tests/shims/wc tests/shims/id tests/shims/ls \
+set -- poshli.sh src/*.sh tests/*.sh examples/*.sh tests/shims/awk tests/shims/od tests/shims/wc tests/shims/id tests/shims/ls \
 	tools/ci/portability_run.sh tools/ci/api_inventory.sh tools/ci/check_bashisms.sh tools/ci/shellcheck.sh \
 	tools/bench/encoding.sh tools/spike/run_spike.sh tools/spike/roundtrip_spike.sh
 

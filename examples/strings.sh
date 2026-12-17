@@ -1,0 +1,25 @@
+#!/bin/sh
+#
+# SPDX-License-Identifier: LGPL-3.0-only
+# Copyright (C) Taodar
+# This file is part of POSHLI. See LICENSE for the full license text.
+#
+# Example: string trimming, case mapping, replacement and quoting.
+
+script_dir=$(cd "$(dirname "$0")" && pwd) || exit 1
+# shellcheck disable=SC1091  # library path resolved at runtime
+. "$script_dir/../poshli.sh" || exit 1
+
+line='  Hello, World!  '
+trimmed=$(str_trim "$line") || exit 1
+lower=$(str_lower "$trimmed") || exit 1
+upper=$(str_upper "$trimmed") || exit 1
+replaced=$(str_replace "World" "POSHLI" "$trimmed") || exit 1
+quoted=$(str_quote "$trimmed") || exit 1
+
+[ "$lower" = "hello, world!" ] || exit 1
+[ "$upper" = "HELLO, WORLD!" ] || exit 1
+[ "$replaced" = "Hello, POSHLI!" ] || exit 1
+
+printf 'trimmed: %s\nlower: %s\nupper: %s\nreplaced: %s\nquoted: %s\n' \
+	"$trimmed" "$lower" "$upper" "$replaced" "$quoted"

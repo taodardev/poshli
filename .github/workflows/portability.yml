@@ -112,6 +112,9 @@ jobs:
           make check-bashisms
           tools/ci/shellcheck.sh
 
+      - name: Check examples
+        run: make check-examples
+
       - name: Shell matrix
         run: |
           for s in dash "busybox sh" "bash --posix"; do

@@ -13,7 +13,7 @@ BUNDLE_OUTPUT ?= poshli.sh
 BUNDLE_SOURCES = src/core.sh src/num.sh src/fs.sh src/system.sh src/case_data.sh src/str.sh src/encoding.sh src/time.sh
 LIBDIR = $(DESTDIR)$(PREFIX)/lib/poshli
 
-.PHONY: all bundle check-bundle check-bashisms api-inventory case-data test test-bundle install uninstall clean
+.PHONY: all bundle check-bundle check-bashisms api-inventory case-data check-examples test test-bundle install uninstall clean
 
 all: bundle
 
@@ -52,6 +52,12 @@ case-data:
 	@python3 tools/gen_case.py > src/case_data.sh.tmp || { rm -f src/case_data.sh.tmp; exit 1; }
 	@mv -f src/case_data.sh.tmp src/case_data.sh
 	@printf 'src/case_data.sh generated successfully.\n'
+
+check-examples:
+	@for f in examples/*.sh; do \
+		printf 'Running %s...\n' "$$f"; \
+		sh "$$f" >/dev/null || exit 1; \
+	done
 
 test: bundle
 	@POSHLI_TEST_SHELL="$(POSHLI_TEST_SHELL)" $(POSHLI_TEST_SHELL) ./tests/run_all.sh

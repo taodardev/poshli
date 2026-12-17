@@ -86,6 +86,10 @@ encoding_base64_encode    encoding_base64_decode
 
 No public function is exported without its module prefix. Generic unprefixed names (`trim`, `lower`, `is_file`) are not part of the API.
 
+### Public API and internals
+
+The public API is `POSHLI_VERSION` (see [Library Metadata](#library-metadata-core)) and every function listed in the [API Reference](#api-reference). Public function names are exactly `<module>_<name>` with one of the module prefixes (`num_`, `str_`, `fs_`, `encoding_`, `system_`, `time_`). Names starting with `_` (for example `_poshli_str_case_map` and the `_poshli_time_*` helpers) and the load-guard variables (`_POSHLI_*_LOADED`) are internal implementation details and are not part of the API contract.
+
 ### Responsibility rule
 
 > A function belongs to the module that represents its natural abstraction, not necessarily the module that uses it most.
@@ -184,6 +188,26 @@ Expected progression:
 ```
 
 From `1.0.0` onward, compatible growth follows the PATCH/MINOR rules and incompatible changes require a MAJOR release. New functional blocks still require explicit maintainer approval.
+
+## Compatibility Guarantees
+
+POSHLI follows the [Versioning Policy](#versioning-policy) above for its public API: within a MAJOR version, every public function keeps its name, argument contract, successful `stdout` format, documented return codes, silent/diagnostic distinction on `stderr`, and documented effects and failure behaviour. PATCH releases contain only compatible fixes; MINOR releases add compatible functions or optional capabilities; incompatible changes require a MAJOR release.
+
+### Deprecation
+
+A public function is never removed or renamed without a MAJOR release. A deprecated function remains available with its existing contract and is documented here with its replacement for at least one MINOR release before removal in a MAJOR. No public function is currently deprecated.
+
+### Supported environment matrix
+
+| Area | Supported and exercised |
+| :--- | :--- |
+| Shells | POSIX `/bin/sh`; tested with `dash`, `busybox sh` and `bash --posix` |
+| Runtime utilities | POSIX `od`, `awk`, `wc`, `ls`, `id` |
+| `awk` implementations | `gawk`, `mawk`, `busybox awk` |
+| Platforms | Linux (CI matrix), macOS (`macos-26-intel` CI, native utilities), FreeBSD 14.5 (CI VM), Windows with MSYS2 and Windows with Cygwin (POSIX compatibility layers, CI) |
+| Not supported | Native Windows (not a POSIX environment); WSL and other BSD variants are supported targets where the POSIX utilities behave portably, but they are not continuously tested |
+
+Some environments cannot represent a documented fixture (for example, MSYS2 does not expose full POSIX mode bits through `chmod`/`ls` and Cygwin does not enforce some negative `chmod` permissions; a shell that strips carriage returns from script input cannot round-trip a quoted CR in a script file). The test suite reports those cases as explicit, documented `[SKIP]` entries instead of weakening assertions; Linux, macOS and FreeBSD run the corresponding assertions in full, except for documented root and filesystem-specific cases.
 
 ---
 
@@ -294,7 +318,14 @@ For operational functions, status `1` covers both a negative answer and a failur
 
 Callers that only need the boolean result can ignore stderr; callers that must distinguish "no" from "could not evaluate" capture stderr.
 
-The same convention applies to `num_to_decimal` and `num_randomize`: invalid input returns `1` silently, while an out-of-range value, an `awk` failure or a write error returns `1` with a diagnostic on stderr.
+The same convention applies to `num_to_decimal` and `num_randomize`: invalid input returns `1` silently, while an out-of-range value or an `awk` failure returns `1` with a diagnostic on stderr. `num_to_decimal` also emits a diagnostic on a write error; `num_randomize` does not.
+
+### Diagnostics (stderr)
+
+- Every diagnostic is written to **stderr**, never to stdout, and begins with `poshli: <function>:` where `<function>` is the public function name (for example `poshli: fs_is_plain_text: could not read file`).
+- The **presence or absence** of a diagnostic is contractual: a negative result is silent; an evaluation or usage failure emits a diagnostic. The exact message text is stable within a MAJOR version and must not be treated as a machine-readable interface across MAJOR versions.
+- Functions never emit partial **stdout** on failure except where a function's contract explicitly documents streaming output (`encoding_base64_decode` writes decoded bytes directly; `system_tmpdir` writes the path directly and may emit a partial path on a write error).
+- Status `2` is reserved for invalid usage in operational functions (a missing mandatory argument); predicates never return `2`.
 
 ---
 
@@ -426,6 +457,90 @@ The module provides deterministic proleptic Gregorian calendar arithmetic. It ne
 
 ---
 
+## Contract Summary
+
+Compact per-function contract: arguments, successful `stdout`, `stderr` behaviour and return codes. Detailed semantics and limits are in the module sections above; the conventions are in [Return Code Conventions](#return-code-conventions). `silent` means no `stderr` is written; `diagnostic` means `poshli: <function>: ...` is written on stderr for the failure cases named. Extra arguments are ignored unless stated otherwise. A "line" is one LF-terminated line; the encoding functions are the documented exceptions.
+
+### `num.sh`
+
+| Function | Args | stdout (success) | stderr | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `num_is_integer <val>` | 1 | none | silent | `0` true; `1` false/invalid/missing |
+| `num_is_natural <val>` | 1 | none | silent | `0` true; `1` false/invalid/missing |
+| `num_is_number <val>` | 1 | none | silent | `0` true; `1` false/invalid/missing |
+| `num_is_hex <val>` | 1 | none | silent | `0` true; `1` false/invalid/missing |
+| `num_is_bin <val>` | 1 | none | silent | `0` true; `1` false/invalid/missing |
+| `num_is_octal <val>` | 1 | none | silent | `0` true; `1` false/invalid/missing |
+| `num_is_bool <val>` | 1 | none | silent | `0` true; `1` false/invalid/missing |
+| `num_to_decimal <val>` | 1 | decimal integer line | diagnostic on out-of-range/awk/write; silent on invalid input | `0` success; `1` invalid/out-of-range/tool/write; `2` missing |
+| `num_randomize <limit>` | 1 | integer line in `0..limit-1` | diagnostic on out-of-range/awk failure; silent on invalid limit/write | `0` success; `1` invalid/out-of-range/tool/write; `2` missing |
+| `num_scale_decimal <val> <places>` | 2 | exact canonical integer line | diagnostic on invalid/too-long/inexact/write | `0` success; `1` invalid/inexact/write; `2` missing |
+| `num_in_range <val> <min> <max>` | 3 | none | silent | `0` in range; `1` otherwise/missing/invalid/tool failure |
+| `num_clamp <val> <min> <max>` | 3 | canonical integer line | diagnostic on invalid/bounds/awk/write | `0` success; `1` invalid/out-of-range/tool/write; `2` missing |
+| `num_muldiv <a> <b> <c> <mode>` | 4 | integer line | diagnostic on invalid/range/mode/awk/write | `0` success; `1` invalid/out-of-range/tool/write; `2` missing |
+
+### `fs.sh`
+
+| Function | Args | stdout (success) | stderr | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `fs_is_file <path>` | 1 | none | silent | `0` true; `1` false/missing |
+| `fs_is_dir <path>` | 1 | none | silent | `0` true; `1` false/missing |
+| `fs_is_readable <path>` | 1 | none | silent | `0` true; `1` false/missing |
+| `fs_is_writable <path>` | 1 | none | silent | `0` true; `1` false/missing |
+| `fs_is_exec <path>` | 1 | none | silent | `0` true; `1` false/missing |
+| `fs_is_empty_file <path>` | 1 | none | silent | `0` true; `1` false/missing |
+| `fs_is_plain_text <path>` | 1 | none | silent for not-plain-text; diagnostic on unreadable/non-regular/validation failure | `0` plain text; `1` not/failure; `2` missing |
+| `fs_is_world_writable <path>` | 1 | none | silent negative/missing/other type; diagnostic on ls/parse failure | `0` set; `1` not set/failure; `2` missing |
+| `fs_is_owned_by_current_user <path>` | 1 | none | silent negative/missing/other type; diagnostic on ls/id/parse failure | `0` owned; `1` not/failure; `2` missing |
+| `fs_mode_allows <path> <class> <perm>` | 3 | none | silent negative/missing/other type; diagnostic on invalid class/perm or ls/parse failure | `0` allowed; `1` not/failure; `2` missing |
+
+### `str.sh`
+
+| Function | Args | stdout (success) | stderr | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `str_empty [str]` | 0–1 | none | silent | `0` empty/missing; `1` non-empty |
+| `str_trim [str]` | 0–1 | trimmed line | silent | `0` success; `1` write error |
+| `str_lower [str]` | 0–1 | mapped line | diagnostic on invalid UTF-8/od/case-data failure | `0` success; `1` failure |
+| `str_upper [str]` | 0–1 | mapped line | diagnostic on invalid UTF-8/od/case-data failure | `0` success; `1` failure |
+| `str_starts_with <str> <prefix>` | 2 | none | silent | `0` true; `1` false/missing |
+| `str_ends_with <str> <suffix>` | 2 | none | silent | `0` true; `1` false/missing |
+| `str_contains <str> <substr>` | 2 | none | silent | `0` true; `1` false/missing |
+| `str_len [str]` | 0–1 | integer line | diagnostic on invalid UTF-8/od/awk failure | `0` success; `1` failure |
+| `str_len_bytes [str]` | 0–1 | integer line | diagnostic on wc/awk failure | `0` success; `1` failure |
+| `str_replace <search> <replace> <str>` | 3 | replaced line | silent | `0` success; `1` write error; `2` missing |
+| `str_remove_prefix <str> <prefix>` | 2 | result line | silent | `0` success; `1` write error; `2` missing |
+| `str_remove_suffix <str> <suffix>` | 2 | result line | silent | `0` success; `1` write error; `2` missing |
+| `str_repeat <str> <count>` | 2 | repeated line | diagnostic on out-of-range count; silent on malformed count/write error | `0` success; `1` invalid/out-of-range/write; `2` missing |
+| `str_join <separator> [item...]` | ≥1 | joined line | silent | `0` success; `1` write error; `2` missing separator |
+| `str_quote [str]` | 0–1 | single-quoted word line | silent | `0` success; `1` write error |
+
+### `encoding.sh`
+
+| Function | Args | stdout (success) | stderr | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `encoding_base64_encode <str>` | 1 | Base64 text, no trailing LF (empty input prints nothing) | silent | `0` success; `1` failure; `2` missing |
+| `encoding_base64_decode <str>` | 1 | raw decoded bytes, no added LF (empty input prints nothing) | silent | `0` success; `1` failure; `2` missing |
+
+### `system.sh`
+
+| Function | Args | stdout (success) | stderr | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `system_is_root` | none | none | silent | `0` root; `1` otherwise/id failure |
+| `system_has_command <name>` | 1 | none | silent | `0` resolvable; `1` missing/empty/leading-`-`/unresolved |
+| `system_tmpdir` | none | path line | diagnostic on invalid/unusable TMPDIR or write error | `0` success; `1` failure |
+
+### `time.sh`
+
+| Function | Args | stdout (success) | stderr | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `time_civil_to_day <year> <month> <day>` | 3 | integer line | silent | `0` success; `1` invalid/write error; `2` missing |
+| `time_day_to_civil <day>` | 1 | `YYYY-MM-DD` line | silent | `0` success; `1` invalid/write error; `2` missing |
+| `time_weekday <day>` | 1 | weekday `1..7` line | silent | `0` success; `1` invalid/write error; `2` missing |
+| `time_parse_hhmm <HH:MM>` | 1 | seconds line | silent | `0` success; `1` malformed/write error; `2` missing |
+| `time_format_duration <seconds>` | 1 | `[-]HH:MM:SS` line | silent | `0` success; `1` invalid/write error; `2` missing |
+
+---
+
 ## Testing
 
 POSHLI includes a self-contained automated test suite that runs under standard POSIX shells and uses only standard utilities. The suite is executed against both the sources in `src/` and the generated bundle `poshli.sh`, and can be run with `make test` and `make test-bundle`.
@@ -439,6 +554,20 @@ The GitHub Actions workflow `POSHLI - Portability` (`.github/workflows/portabili
 Run `shellcheck -s sh` on the source modules and the bundle when available. Keep `# shellcheck shell=sh` in shell files without a shebang. Use only localized, justified suppressions; never use global exclusions or ranges.
 
 The GitHub Actions workflow `POSHLI - Portability` also runs `make check-bundle`, `make api-inventory`, `make check-bashisms`, `tools/ci/shellcheck.sh` and the shell × `awk` matrix (`dash`, `busybox sh`, `bash --posix` × `gawk`, `mawk`, `busybox awk`) on `ubuntu-latest`. These static checks run on every push and pull request; see `.github/workflows/portability.yml` for the matrix details.
+
+---
+
+## Examples
+
+Runnable POSIX shell examples live in `examples/`; run them all with `make check-examples` (also executed by the Linux CI job):
+
+| Example | Demonstrates |
+| :--- | :--- |
+| `examples/validate-input.sh` | numeric and boolean validation (`num_is_integer`, `num_is_bool`, `num_in_range`) and `str_trim` |
+| `examples/strings.sh` | `str_trim`, `str_lower`, `str_upper`, `str_replace` and `str_quote` |
+| `examples/base64-file.sh` | `encoding_base64_encode` and decoding to a file with `encoding_base64_decode` without capturing binary in a variable |
+| `examples/dates.sh` | deterministic calendar helpers (`time_civil_to_day`, `time_day_to_civil`, `time_weekday`, `time_parse_hhmm`, `time_format_duration`) |
+| `examples/tmpdir.sh` | selecting a temporary base with `system_tmpdir` and creating a private working directory (`umask 077`, non-recursive `mkdir`, cleanup trap) |
 
 ---
 

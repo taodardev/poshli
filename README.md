@@ -7,7 +7,7 @@
 ## Features
 
 - **Portable POSIX shell**: Designed and tested against standard `/bin/sh` interpreters, including `dash` (Debian/Ubuntu default `/bin/sh`), `busybox sh`, and `bash --posix`, without relying on shell-specific extensions.
-- **General purpose and portable**: Linux is the primary platform. macOS, BSD, WSL, and Cygwin are supported targets where the required standard utilities behave portably; they are not all continuously tested, so platform-specific behavior may vary.
+- **General purpose and portable**: Linux is the primary platform. macOS and FreeBSD are exercised continuously in CI with their default `/bin/sh` and native utilities; WSL, Cygwin and other shells or BSD variants are supported targets where the required standard utilities behave portably, but they are not all continuously tested, so platform-specific behavior may vary.
 - **Module-namespaced API**: Every public function carries its module prefix (`num_is_integer`, `str_trim`, `fs_is_file`, `encoding_base64_encode`), so names are predictable and collisions with user code are unlikely. See [Naming Policy](#naming-policy).
 - **Self-contained bundle**: Distributed as a single file (`poshli.sh`) ready for direct inclusion or project vendoring.
 - **Predictable return codes**: Boolean predicates return `0` (true) or `1` (false), and never return `2`; an absent, empty, or invalid input is treated as false when the predicate can answer the question. Operational functions return `0` on success, `1` for invalid input or failure, and `2` for invalid usage, such as a missing mandatory argument.
@@ -433,6 +433,8 @@ POSHLI includes a self-contained automated test suite that runs under standard P
 The suite uses the POSIX utilities `awk`, `od`, `wc`, `id` and `ls` where the shell honours `PATH`; failure-injection shims under `tests/shims/` simulate tool failures to verify fail-closed behaviour. Binary data is compared through hex (`od`), not through `$(...)`.
 
 Run the suite on every installed shell (`dash`, `busybox sh`, `bash --posix`) for both sources and bundle. When more than one `awk` implementation is installed (GNU awk, `mawk`, `busybox awk`), repeat at least the tests of the `awk`-based modules with each one.
+
+The GitHub Actions workflow `POSHLI - macOS and FreeBSD` (`.github/workflows/bsd-macos.yml`) runs `make check-bundle`, `make test` and `make test-bundle` on `macos-latest` (GNU Make from Homebrew) and on FreeBSD 14.5 in a VM (`vmactions/freebsd-vm`), using each system's native `/bin/sh` and utilities. The macOS runner runs as a regular user (filesystem-specific `chmod` cases may be skipped); the FreeBSD VM runs as root, so the suite's documented root skips apply there.
 
 Run `shellcheck -s sh` on the source modules and the bundle when available. Keep `# shellcheck shell=sh` in shell files without a shebang. Use only localized, justified suppressions; never use global exclusions or ranges.
 

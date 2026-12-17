@@ -17,7 +17,11 @@ permissions:
 jobs:
   macos:
     name: macOS
-    runs-on: macos-latest
+    # macos-latest (arm64) sufre saturación intermitente de runners y se
+    # cancela sin ejecutar. Se usa macos-26-intel (x64, Intel) para garantizar
+    # ejecución en cada push/PR. Revisar antes de otoño 2027, cuando GitHub
+    # prevé retirar la arquitectura Intel de macOS.
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

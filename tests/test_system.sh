@@ -218,21 +218,36 @@ assert_eq "" "$_system_out" "system_tmpdir: TMPDIR with CR writes no stdout"
 assert_true $? "system_tmpdir: temporary is cleaned on failure"
 
 # Root can bypass the permission bits, so the negative permission cases are
-# documented skips under a real or simulated root.
+# documented skips under a real or simulated root. Some filesystems (notably
+# MSYS2's emulation) do not enforce negative chmod bits for directories either;
+# probe first so those cases are documented skips there too.
+_system_tmp_no_write_ok=0
+_system_tmp_no_exec_ok=0
+if [ ! -w "$TMP_NO_WRITE" ]; then _system_tmp_no_write_ok=1; fi
+if [ ! -x "$TMP_NO_EXEC" ]; then _system_tmp_no_exec_ok=1; fi
 if [ "$(id -u 2>/dev/null)" = 0 ]; then
 	printf '  [SKIP] system_tmpdir: non-writable TMPDIR [skipped when run as root]\n'
 	printf '  [SKIP] system_tmpdir: non-searchable TMPDIR [skipped when run as root]\n'
 else
-	_system_out=$(TMPDIR="$TMP_NO_WRITE" system_tmpdir 2>/dev/null)
-	_system_st=$?
-	assert_status 1 "$_system_st" "system_tmpdir: non-writable TMPDIR fails (status 1)"
-	assert_eq "" "$_system_out" "system_tmpdir: non-writable TMPDIR writes no stdout"
+	if [ "$_system_tmp_no_write_ok" -eq 1 ]; then
+		_system_out=$(TMPDIR="$TMP_NO_WRITE" system_tmpdir 2>/dev/null)
+		_system_st=$?
+		assert_status 1 "$_system_st" "system_tmpdir: non-writable TMPDIR fails (status 1)"
+		assert_eq "" "$_system_out" "system_tmpdir: non-writable TMPDIR writes no stdout"
+	else
+		printf '  [SKIP] system_tmpdir: non-writable TMPDIR [filesystem ignores chmod 0555]\n'
+	fi
 
-	_system_out=$(TMPDIR="$TMP_NO_EXEC" system_tmpdir 2>/dev/null)
-	_system_st=$?
-	assert_status 1 "$_system_st" "system_tmpdir: non-searchable TMPDIR fails (status 1)"
-	assert_eq "" "$_system_out" "system_tmpdir: non-searchable TMPDIR writes no stdout"
+	if [ "$_system_tmp_no_exec_ok" -eq 1 ]; then
+		_system_out=$(TMPDIR="$TMP_NO_EXEC" system_tmpdir 2>/dev/null)
+		_system_st=$?
+		assert_status 1 "$_system_st" "system_tmpdir: non-searchable TMPDIR fails (status 1)"
+		assert_eq "" "$_system_out" "system_tmpdir: non-searchable TMPDIR writes no stdout"
+	else
+		printf '  [SKIP] system_tmpdir: non-searchable TMPDIR [filesystem ignores chmod 0666]\n'
+	fi
 fi
+unset _system_tmp_no_write_ok _system_tmp_no_exec_ok
 
 # A closed stdout must be reported as status 1. The path may be partially
 # written before the failure, so the contract explicitly does not promise

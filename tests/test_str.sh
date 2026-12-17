@@ -458,12 +458,33 @@ _str_quote_rt_squote="'leading"
 _str_quote_rt_trail="trailing'"
 _str_quote_rt_multi="a'b'c"
 
+# Some shells (notably MSYS2's bash) strip carriage returns from script input,
+# so a script file cannot carry a literal CR inside a quoted word. Probe once
+# so the CR round-trip is a documented skip there; the quoted bytes themselves
+# are still checked directly below.
+_str_quote_cr_probe_script="${TMPDIR:-/tmp}/poshli_str_cr_probe_$$.sh"
+_str_quote_cr_probe_in=$(printf 'a\rb')
+_str_quote_cr_probe_expected=$(printf '%s' "$_str_quote_cr_probe_in" | LC_ALL=C od -A n -v -t u1)
+printf "set -- '%s'\nprintf '%%s' \"\$1\"\n" "$_str_quote_cr_probe_in" > "$_str_quote_cr_probe_script"
+_str_quote_cr_probe_actual=$(sh "$_str_quote_cr_probe_script" | LC_ALL=C od -A n -v -t u1)
+rm -f "$_str_quote_cr_probe_script"
+_str_quote_cr_ok=0
+[ "$_str_quote_cr_probe_expected" = "$_str_quote_cr_probe_actual" ] && _str_quote_cr_ok=1
+unset _str_quote_cr_probe_script _str_quote_cr_probe_in _str_quote_cr_probe_expected _str_quote_cr_probe_actual
+
 _str_quote_roundtrip ""; assert_true $? "str_quote round-trip: empty"
 _str_quote_roundtrip "plain text"; assert_true $? "str_quote round-trip: spaces"
 _str_quote_roundtrip "-n"; assert_true $? "str_quote round-trip: leading hyphen"
 _str_quote_roundtrip "$_str_quote_rt_tab"; assert_true $? "str_quote round-trip: tab"
 _str_quote_roundtrip "$_str_quote_rt_newline"; assert_true $? "str_quote round-trip: trailing newline"
-_str_quote_roundtrip "$_str_quote_rt_cr"; assert_true $? "str_quote round-trip: carriage return"
+_str_quote_cr_expected=$(printf "'a\015b'\n" | LC_ALL=C od -A n -v -t u1)
+_str_quote_cr_actual=$(str_quote "$_str_quote_rt_cr" | LC_ALL=C od -A n -v -t u1)
+assert_eq "$_str_quote_cr_expected" "$_str_quote_cr_actual" "str_quote: carriage return preserved in the quoted word"
+if [ "$_str_quote_cr_ok" -eq 1 ]; then
+	_str_quote_roundtrip "$_str_quote_rt_cr"; assert_true $? "str_quote round-trip: carriage return"
+else
+	printf '  [SKIP] str_quote round-trip: carriage return [shell strips CR from script input]\n'
+fi
 _str_quote_roundtrip "$_str_quote_rt_backslash"; assert_true $? "str_quote round-trip: trailing backslash"
 _str_quote_roundtrip "it's"; assert_true $? "str_quote round-trip: embedded quote"
 _str_quote_roundtrip "$_str_quote_rt_squote"; assert_true $? "str_quote round-trip: leading quote"
@@ -475,6 +496,7 @@ _str_quote_roundtrip "$_str_quote_rt_meta"; assert_true $? "str_quote round-trip
 _str_quote_roundtrip "$_str_quote_rt_dquote"; assert_true $? "str_quote round-trip: double quote"
 _str_quote_roundtrip "España 😀"; assert_true $? "str_quote round-trip: UTF-8"
 unset _str_quote_rt_newline _str_quote_rt_tab _str_quote_rt_cr _str_quote_rt_backslash _str_quote_rt_meta _str_quote_rt_dquote _str_quote_rt_squote _str_quote_rt_trail _str_quote_rt_multi
+unset _str_quote_cr_ok _str_quote_cr_expected _str_quote_cr_actual
 
 # POSIX pipelines only report the last command's status. Functions that rely
 # on od or wc must detect a tool failure and fail closed instead of returning

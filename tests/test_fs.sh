@@ -188,10 +188,17 @@ fs_is_plain_text "$FIFO_FILE" 2>/dev/null; assert_status 1 $? "fs_is_plain_text:
 fs_is_plain_text "$BIN_LINK"; assert_status 1 $? "fs_is_plain_text: symlink to binary file"
 fs_is_plain_text "$BROKEN_LINK" 2>/dev/null; assert_status 1 $? "fs_is_plain_text: broken symlink"
 fs_is_plain_text "$NON_EXISTENT" 2>/dev/null; assert_status 1 $? "fs_is_plain_text: non-existent path (status 1)"
-if [ "$(id -u 2>/dev/null)" = "0" ]; then
-	printf '  [SKIP] fs_is_plain_text: unreadable file (mode 000) [skipped when run as root]\n'
-else
+# Some filesystems (notably MSYS2's emulation) do not deny read access with
+# chmod 000. Probe before asserting, so the case is a documented skip rather
+# than a false failure on a fixture the platform cannot create.
+_fs_unreadable_ok=0
+if [ "$(id -u 2>/dev/null)" != "0" ] && [ ! -r "$UNREADABLE_FILE" ]; then
+	_fs_unreadable_ok=1
+fi
+if [ "$_fs_unreadable_ok" -eq 1 ]; then
 	fs_is_plain_text "$UNREADABLE_FILE" 2>/dev/null; assert_status 1 $? "fs_is_plain_text: unreadable file (status 1)"
+else
+	printf '  [SKIP] fs_is_plain_text: unreadable file (mode 000) [run as root or filesystem ignores chmod 000]\n'
 fi
 
 # Paths that cannot be read as a regular file report a diagnostic and no stdout.
@@ -203,15 +210,17 @@ for _plain_bad in "$SUB_DIR" "$FIFO_FILE" "$BROKEN_LINK" "$NON_EXISTENT"; do
 		[ "$_err" = "poshli: fs_is_plain_text: could not read file" ]
 	assert_true $? "fs_is_plain_text: unreadable path reports read diagnostic and no stdout"
 done
-if [ "$(id -u 2>/dev/null)" != "0" ]; then
+if [ "$_fs_unreadable_ok" -eq 1 ]; then
 	_out=$(fs_is_plain_text "$UNREADABLE_FILE" 2>/dev/null)
 	_st=$?
 	_err=$(fs_is_plain_text "$UNREADABLE_FILE" 2>&1 >/dev/null)
 	[ "$_st" -eq 1 ] && [ -z "$_out" ] &&
 		[ "$_err" = "poshli: fs_is_plain_text: could not read file" ]
 	assert_true $? "fs_is_plain_text: unreadable file reports read diagnostic and no stdout"
+else
+	printf '  [SKIP] fs_is_plain_text: unreadable file read diagnostic [run as root or filesystem ignores chmod 000]\n'
 fi
-unset _plain_bad _out _st _err
+unset _plain_bad _out _st _err _fs_unreadable_ok
 ( cd "$TMP_FIXTURE_DIR" && fs_is_plain_text -n ); assert_true $? "fs_is_plain_text: leading hyphen filename"
 fs_is_plain_text "$LINK_FILE"; assert_true $? "fs_is_plain_text: symlink to text file"
 
@@ -379,23 +388,42 @@ ln -s "$WW_DIR/does-not-exist" "$WW_DANGLING"
 : > "$WW_LF"; chmod 0666 "$WW_LF"
 : > "$WW_HYPHEN"; chmod 0666 "$WW_HYPHEN"
 
-fs_is_world_writable "$WW_FILE_0666"; assert_status 0 $? "fs_is_world_writable: 0666 is world-writable"
-fs_is_world_writable "$WW_FILE_0644"; assert_status 1 $? "fs_is_world_writable: 0644 is not world-writable"
-fs_is_world_writable "$WW_FILE_0002"; assert_status 0 $? "fs_is_world_writable: 0002 is world-writable"
-fs_is_world_writable "$WW_FILE_0020"; assert_status 1 $? "fs_is_world_writable: 0020 is not world-writable"
-fs_is_world_writable "$WW_FILE_0200"; assert_status 1 $? "fs_is_world_writable: 0200 is not world-writable"
-fs_is_world_writable "$WW_FILE_0000"; assert_status 1 $? "fs_is_world_writable: 0000 is not world-writable"
-fs_is_world_writable "$WW_DIR_0777"; assert_status 0 $? "fs_is_world_writable: 0777 directory is world-writable"
-fs_is_world_writable "$WW_DIR_0755"; assert_status 1 $? "fs_is_world_writable: 0755 directory is not world-writable"
-fs_is_world_writable "$WW_DIR_1777"; assert_status 0 $? "fs_is_world_writable: 1777 directory is world-writable"
-fs_is_world_writable "$WW_LINK_0666"; assert_status 0 $? "fs_is_world_writable: follows a symlink to 0666"
-fs_is_world_writable "$WW_LINK_0644"; assert_status 1 $? "fs_is_world_writable: follows a symlink to 0644"
+# Some filesystems (notably MSYS2's POSIX emulation) do not reflect the
+# group/other mode bits set by chmod in ls output. Probe once so the mode-bit
+# assertions can be documented skips instead of false failures on fixtures the
+# platform cannot create.
+_fs_modebits_ok=0
+_fs_mode_probe="$TMP_FIXTURE_DIR/mode-probe"
+mkdir -p "$_fs_mode_probe" || exit 1
+: > "$_fs_mode_probe/file"
+chmod 0666 "$_fs_mode_probe/file"
+case "$(LC_ALL=C ls -ldL "$_fs_mode_probe/file" 2>/dev/null)" in
+	-rw-rw-rw-*) _fs_modebits_ok=1 ;;
+esac
+rm -rf "$_fs_mode_probe"
+unset _fs_mode_probe
+
+if [ "$_fs_modebits_ok" -eq 1 ]; then
+	fs_is_world_writable "$WW_FILE_0666"; assert_status 0 $? "fs_is_world_writable: 0666 is world-writable"
+	fs_is_world_writable "$WW_FILE_0644"; assert_status 1 $? "fs_is_world_writable: 0644 is not world-writable"
+	fs_is_world_writable "$WW_FILE_0002"; assert_status 0 $? "fs_is_world_writable: 0002 is world-writable"
+	fs_is_world_writable "$WW_FILE_0020"; assert_status 1 $? "fs_is_world_writable: 0020 is not world-writable"
+	fs_is_world_writable "$WW_FILE_0200"; assert_status 1 $? "fs_is_world_writable: 0200 is not world-writable"
+	fs_is_world_writable "$WW_FILE_0000"; assert_status 1 $? "fs_is_world_writable: 0000 is not world-writable"
+	fs_is_world_writable "$WW_DIR_0777"; assert_status 0 $? "fs_is_world_writable: 0777 directory is world-writable"
+	fs_is_world_writable "$WW_DIR_0755"; assert_status 1 $? "fs_is_world_writable: 0755 directory is not world-writable"
+	fs_is_world_writable "$WW_DIR_1777"; assert_status 0 $? "fs_is_world_writable: 1777 directory is world-writable"
+	fs_is_world_writable "$WW_LINK_0666"; assert_status 0 $? "fs_is_world_writable: follows a symlink to 0666"
+	fs_is_world_writable "$WW_LINK_0644"; assert_status 1 $? "fs_is_world_writable: follows a symlink to 0644"
+	fs_is_world_writable "$WW_LF"; assert_status 0 $? "fs_is_world_writable: path with LF"
+	( cd "$WW_DIR" && fs_is_world_writable -n ); assert_status 0 $? "fs_is_world_writable: leading-hyphen path"
+	fs_is_world_writable "$WW_FILE_0666" extra; assert_status 0 $? "fs_is_world_writable: extra arguments ignored"
+else
+	printf '  [SKIP] fs_is_world_writable mode-bit cases [chmod/ls do not reflect POSIX mode bits on this filesystem]\n'
+fi
 fs_is_world_writable "$WW_DANGLING"; assert_status 1 $? "fs_is_world_writable: dangling symlink (status 1)"
 fs_is_world_writable "$WW_DIR/missing"; assert_status 1 $? "fs_is_world_writable: missing path (status 1)"
-fs_is_world_writable "$WW_LF"; assert_status 0 $? "fs_is_world_writable: path with LF"
-( cd "$WW_DIR" && fs_is_world_writable -n ); assert_status 0 $? "fs_is_world_writable: leading-hyphen path"
 fs_is_world_writable; assert_status 2 $? "fs_is_world_writable: no argument (status 2)"
-fs_is_world_writable "$WW_FILE_0666" extra; assert_status 0 $? "fs_is_world_writable: extra arguments ignored"
 
 # False results are silent; evaluation failures diagnose.
 (
@@ -411,11 +439,15 @@ assert_true $? "fs_is_world_writable: not world-writable is silent"
 )
 assert_true $? "fs_is_world_writable: missing path is silent"
 
-(
-	set -u
-	fs_is_world_writable "$WW_FILE_0666"
-)
-assert_status 0 $? "fs_is_world_writable works under set -u"
+if [ "$_fs_modebits_ok" -eq 1 ]; then
+	(
+		set -u
+		fs_is_world_writable "$WW_FILE_0666"
+	)
+	assert_status 0 $? "fs_is_world_writable works under set -u"
+else
+	printf '  [SKIP] fs_is_world_writable works under set -u [chmod/ls do not reflect POSIX mode bits]\n'
+fi
 (
 	set -u
 	fs_is_world_writable
@@ -425,6 +457,8 @@ assert_status 2 $? "fs_is_world_writable: no argument under set -u (status 2)"
 # The mode-bit check must not be confused with effective writability.
 if [ "$(id -u 2>/dev/null)" = "0" ]; then
 	printf '  [SKIP] fs_is_world_writable vs fs_is_writable [root can write any file]\n'
+elif [ "$_fs_modebits_ok" -ne 1 ]; then
+	printf '  [SKIP] fs_is_world_writable vs fs_is_writable [chmod/ls do not reflect POSIX mode bits]\n'
 else
 	fs_is_writable "$WW_FILE_0644"; _ww_w=$?
 	fs_is_world_writable "$WW_FILE_0644"; _ww_ww=$?
@@ -593,19 +627,23 @@ MODE_LINK="$PERM_DIR/mode-link"
 mkdir -p "$MODE_DIR"
 ln -s "$MODE_FILE" "$MODE_LINK"
 
-for _spec in \
-	"0644 user r 0" "0644 user w 0" "0644 user x 1" \
-	"0644 group r 0" "0644 group w 1" "0644 group x 1" \
-	"0644 other r 0" "0644 other w 1" "0644 other x 1" \
-	"0666 other w 0" "0777 other x 0" "0000 user r 1" \
-	"0002 other w 0" "0002 user w 1" "0020 group w 0" \
-	"0020 other w 1" "0200 user w 0" "0200 group w 1"; do
-	# shellcheck disable=SC2086  # deliberate field splitting of the test spec
-	set -- $_spec
-	chmod "$1" "$MODE_FILE"
-	fs_mode_allows "$MODE_FILE" "$2" "$3"
-	assert_status "$4" $? "fs_mode_allows: mode $1 $2 $3"
-done
+if [ "$_fs_modebits_ok" -eq 1 ]; then
+	for _spec in \
+		"0644 user r 0" "0644 user w 0" "0644 user x 1" \
+		"0644 group r 0" "0644 group w 1" "0644 group x 1" \
+		"0644 other r 0" "0644 other w 1" "0644 other x 1" \
+		"0666 other w 0" "0777 other x 0" "0000 user r 1" \
+		"0002 other w 0" "0002 user w 1" "0020 group w 0" \
+		"0020 other w 1" "0200 user w 0" "0200 group w 1"; do
+		# shellcheck disable=SC2086  # deliberate field splitting of the test spec
+		set -- $_spec
+		chmod "$1" "$MODE_FILE"
+		fs_mode_allows "$MODE_FILE" "$2" "$3"
+		assert_status "$4" $? "fs_mode_allows: mode $1 $2 $3"
+	done
+else
+	printf '  [SKIP] fs_mode_allows mode-bit cases [chmod/ls do not reflect POSIX mode bits on this filesystem]\n'
+fi
 
 # setuid/setgid bits may be refused by chmod on some filesystems (notably
 # macOS for a non-root user). Probe first and skip those cases if the bit
@@ -634,18 +672,22 @@ else
 	printf '  [SKIP] fs_mode_allows setgid x [chmod cannot set setgid on this filesystem]\n'
 fi
 unset _fs_setuid_ok _fs_setgid_ok
-chmod 1777 "$MODE_DIR"
-fs_mode_allows "$MODE_DIR" other x; assert_status 0 $? "fs_mode_allows: 1777 directory other x"
-fs_mode_allows "$MODE_DIR" other w; assert_status 0 $? "fs_mode_allows: 1777 directory other w"
-chmod 1776 "$MODE_DIR"
-fs_mode_allows "$MODE_DIR" other x; assert_status 1 $? "fs_mode_allows: 1776 directory other x"
-fs_mode_allows "$MODE_DIR" other w; assert_status 0 $? "fs_mode_allows: 1776 directory other w"
-chmod 0666 "$MODE_FILE"
-fs_mode_allows "$MODE_LINK" other w; assert_status 0 $? "fs_mode_allows: follows a symlink"
-( cd "$PERM_DIR" && fs_mode_allows -n other w ); assert_status 0 $? "fs_mode_allows: leading-hyphen path"
+if [ "$_fs_modebits_ok" -eq 1 ]; then
+	chmod 1777 "$MODE_DIR"
+	fs_mode_allows "$MODE_DIR" other x; assert_status 0 $? "fs_mode_allows: 1777 directory other x"
+	fs_mode_allows "$MODE_DIR" other w; assert_status 0 $? "fs_mode_allows: 1777 directory other w"
+	chmod 1776 "$MODE_DIR"
+	fs_mode_allows "$MODE_DIR" other x; assert_status 1 $? "fs_mode_allows: 1776 directory other x"
+	fs_mode_allows "$MODE_DIR" other w; assert_status 0 $? "fs_mode_allows: 1776 directory other w"
+	chmod 0666 "$MODE_FILE"
+	fs_mode_allows "$MODE_LINK" other w; assert_status 0 $? "fs_mode_allows: follows a symlink"
+	( cd "$PERM_DIR" && fs_mode_allows -n other w ); assert_status 0 $? "fs_mode_allows: leading-hyphen path"
+	fs_mode_allows "$MODE_FILE" other w extra; assert_status 0 $? "fs_mode_allows: extra arguments ignored"
+else
+	printf '  [SKIP] fs_mode_allows sticky/symlink/extra mode-bit cases [chmod/ls do not reflect POSIX mode bits]\n'
+fi
 fs_mode_allows "$PERM_DIR/missing" other w; assert_status 1 $? "fs_mode_allows: missing path (status 1)"
 fs_mode_allows "" other w; assert_status 1 $? "fs_mode_allows: empty path (status 1)"
-fs_mode_allows "$MODE_FILE" other w extra; assert_status 0 $? "fs_mode_allows: extra arguments ignored"
 fs_mode_allows "$MODE_FILE" other; assert_status 2 $? "fs_mode_allows: missing argument (status 2)"
 fs_mode_allows; assert_status 2 $? "fs_mode_allows: no arguments (status 2)"
 fs_mode_allows "$MODE_FILE" bad w 2>/dev/null; assert_status 1 $? "fs_mode_allows: invalid class (status 1)"
@@ -655,11 +697,15 @@ assert_eq "poshli: fs_mode_allows: invalid class" "$_err" "fs_mode_allows: inval
 _err=$(fs_mode_allows "$MODE_FILE" other z 2>&1 >/dev/null)
 assert_eq "poshli: fs_mode_allows: invalid permission" "$_err" "fs_mode_allows: invalid permission diagnostic"
 unset _err
-(
-	set -u
-	fs_mode_allows "$MODE_FILE" other w
-)
-assert_status 0 $? "fs_mode_allows works under set -u"
+if [ "$_fs_modebits_ok" -eq 1 ]; then
+	(
+		set -u
+		fs_mode_allows "$MODE_FILE" other w
+	)
+	assert_status 0 $? "fs_mode_allows works under set -u"
+else
+	printf '  [SKIP] fs_mode_allows works under set -u [chmod/ls do not reflect POSIX mode bits]\n'
+fi
 (
 	set -u
 	fs_mode_allows
@@ -667,14 +713,19 @@ assert_status 0 $? "fs_mode_allows works under set -u"
 assert_status 2 $? "fs_mode_allows: no arguments under set -u (status 2)"
 
 # fs_mode_allows "other w" is the same question as fs_is_world_writable.
-for _m in 0644 0666 0002 0000; do
-	chmod "$_m" "$MODE_FILE"
-	fs_mode_allows "$MODE_FILE" other w; _mode_st=$?
-	fs_is_world_writable "$MODE_FILE"; _ww_st=$?
-	[ "$_mode_st" -eq "$_ww_st" ]
-	assert_true $? "fs_mode_allows and fs_is_world_writable agree on mode $_m"
-done
-unset _m _mode_st _ww_st _spec
+if [ "$_fs_modebits_ok" -eq 1 ]; then
+	for _m in 0644 0666 0002 0000; do
+		chmod "$_m" "$MODE_FILE"
+		fs_mode_allows "$MODE_FILE" other w; _mode_st=$?
+		fs_is_world_writable "$MODE_FILE"; _ww_st=$?
+		[ "$_mode_st" -eq "$_ww_st" ]
+		assert_true $? "fs_mode_allows and fs_is_world_writable agree on mode $_m"
+	done
+	unset _m _mode_st _ww_st
+else
+	printf '  [SKIP] fs_mode_allows vs fs_is_world_writable consistency [chmod/ls do not reflect POSIX mode bits]\n'
+fi
+unset _fs_modebits_ok _spec
 
 if [ "$_fs_ls_shim_ok" -eq 1 ]; then
 	(

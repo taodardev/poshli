@@ -82,3 +82,57 @@ jobs:
           make check-bundle
           make test
           make test-bundle
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dash busybox gawk mawk
+
+      - name: Install shellcheck 0.9.0
+        run: |
+          SC_VERSION=0.9.0
+          SC_FILE=shellcheck-v${SC_VERSION}.linux.x86_64.tar.xz
+          tmpdir=$(mktemp -d)
+          curl -fsSL "https://github.com/koalaman/shellcheck/releases/download/v${SC_VERSION}/${SC_FILE}" -o "$tmpdir/$SC_FILE"
+          tar -xJf "$tmpdir/$SC_FILE" -C "$tmpdir"
+          echo "$tmpdir/shellcheck-v${SC_VERSION}" >> "$GITHUB_PATH"
+          shellcheck --version | head -n1
+
+      - name: Static gates
+        run: |
+          make check-bundle
+          make api-inventory
+          make check-bashisms
+          tools/ci/shellcheck.sh
+
+      - name: Shell matrix
+        run: |
+          for s in dash "busybox sh" "bash --posix"; do
+            for t in test test-bundle; do
+              printf '\n===== %s / %s =====\n' "$s" "$t"
+              POSHLI_TEST_SHELL="$s" make "$t"
+            done
+          done
+
+      - name: awk matrix
+        run: |
+          for impl in gawk mawk busybox-awk; do
+            d=$(mktemp -d)
+            case $impl in
+              gawk) ln -s "$(command -v gawk)" "$d/awk" ;;
+              mawk) ln -s "$(command -v mawk)" "$d/awk" ;;
+              busybox-awk)
+                printf '#!/bin/sh\nexec busybox awk "$@"\n' > "$d/awk"
+                chmod +x "$d/awk"
+                ;;
+            esac
+            PATH="$d:$PATH" POSHLI_TEST_SHELL=dash make test
+            rm -rf "$d"
+          done

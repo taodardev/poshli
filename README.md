@@ -438,6 +438,8 @@ The GitHub Actions workflow `POSHLI - Portability` (`.github/workflows/portabili
 
 Run `shellcheck -s sh` on the source modules and the bundle when available. Keep `# shellcheck shell=sh` in shell files without a shebang. Use only localized, justified suppressions; never use global exclusions or ranges.
 
+The GitHub Actions workflow `POSHLI - Portability` also runs `make check-bundle`, `make api-inventory`, `make check-bashisms`, `tools/ci/shellcheck.sh` and the shell × `awk` matrix (`dash`, `busybox sh`, `bash --posix` × `gawk`, `mawk`, `busybox awk`) on `ubuntu-latest`. These static checks run on every push and pull request; see `.github/workflows/portability.yml` for the matrix details.
+
 ---
 
 ## Unicode Support

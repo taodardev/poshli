@@ -136,11 +136,18 @@ fs_is_readable "$NON_EXISTENT"; assert_false $? "fs_is_readable: non-existent pa
 fs_is_writable "$REG_FILE"; assert_true $? "fs_is_writable: regular file"
 fs_is_writable "$SUB_DIR"; assert_true $? "fs_is_writable: directory"
 fs_is_writable "$NON_EXISTENT"; assert_false $? "fs_is_writable: non-existent path"
-if [ "$(id -u 2>/dev/null)" = "0" ]; then
-	printf '  [SKIP] fs_is_writable: read-only file (mode 444) [skipped when run as root]\n'
-else
-	fs_is_writable "$RO_FILE"; assert_false $? "fs_is_writable: read-only file (mode 444)"
+# Some environments (notably Cygwin) still report the file writable after
+# chmod 444. Probe before asserting so this is a documented skip there.
+_fs_ro_writable_ok=0
+if [ "$(id -u 2>/dev/null)" != "0" ] && [ ! -w "$RO_FILE" ]; then
+	_fs_ro_writable_ok=1
 fi
+if [ "$_fs_ro_writable_ok" -eq 1 ]; then
+	fs_is_writable "$RO_FILE"; assert_false $? "fs_is_writable: read-only file (mode 444)"
+else
+	printf '  [SKIP] fs_is_writable: read-only file (mode 444) [run as root or filesystem ignores chmod 444]\n'
+fi
+unset _fs_ro_writable_ok
 
 # fs_is_exec
 fs_is_exec "$EXEC_FILE"; assert_true $? "fs_is_exec: executable file (mode 755)"
@@ -464,10 +471,14 @@ else
 	fs_is_world_writable "$WW_FILE_0644"; _ww_ww=$?
 	[ "$_ww_w" -eq 0 ] && [ "$_ww_ww" -eq 1 ]
 	assert_true $? "fs_is_world_writable: 0644 is writable by the user but not world-writable"
-	fs_is_writable "$WW_FILE_0002"; _ww_w=$?
-	fs_is_world_writable "$WW_FILE_0002"; _ww_ww=$?
-	[ "$_ww_w" -eq 1 ] && [ "$_ww_ww" -eq 0 ]
-	assert_true $? "fs_is_world_writable: 0002 is world-writable but not writable by the user"
+	if [ ! -w "$WW_FILE_0002" ]; then
+		fs_is_writable "$WW_FILE_0002"; _ww_w=$?
+		fs_is_world_writable "$WW_FILE_0002"; _ww_ww=$?
+		[ "$_ww_w" -eq 1 ] && [ "$_ww_ww" -eq 0 ]
+		assert_true $? "fs_is_world_writable: 0002 is world-writable but not writable by the user"
+	else
+		printf '  [SKIP] fs_is_world_writable: 0002 world-writable but not user-writable [filesystem ignores chmod 0002]\n'
+	fi
 	unset _ww_w _ww_ww
 fi
 

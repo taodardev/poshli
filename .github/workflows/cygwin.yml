@@ -1,0 +1,48 @@
+# POSHLI - CI: Cygwin portability check (scheduled/manual; slow installation)
+#
+# SPDX-License-Identifier: LGPL-3.0-only
+# Copyright (C) Taodar
+# This file is part of POSHLI. See LICENSE for the full license text.
+
+name: POSHLI - Cygwin
+
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  cygwin:
+    name: Windows - Cygwin
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: C:\tools\cygwin\bin\bash.exe --login --norc -eo pipefail -o igncr '{0}'
+    steps:
+      - name: Configure line endings
+        shell: pwsh
+        run: git config --global core.autocrlf input
+
+      - uses: actions/checkout@v7
+
+      - name: Install Cygwin
+        uses: egor-tensin/setup-cygwin@v4.0.5
+        with:
+          packages: make gawk coreutils diffutils grep sed
+
+      - name: Environment
+        run: uname -a
+
+      - name: Run POSHLI tests
+        run: |
+          cd "$(cygpath -u "$GITHUB_WORKSPACE")"
+          make check-bundle
+          make test
+          make test-bundle

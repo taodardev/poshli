@@ -1,4 +1,4 @@
-# POSHLI - CI portability checks: macOS, FreeBSD, MSYS2 and Cygwin
+# POSHLI - CI portability checks: macOS, FreeBSD and MSYS2
 #
 # SPDX-License-Identifier: LGPL-3.0-only
 # Copyright (C) Taodar
@@ -75,35 +75,6 @@ jobs:
 
       - name: Run POSHLI tests
         run: |
-          make check-bundle
-          make test
-          make test-bundle
-
-  cygwin:
-    name: Windows - Cygwin
-    runs-on: windows-latest
-    timeout-minutes: 30
-    defaults:
-      run:
-        shell: C:\tools\cygwin\bin\bash.exe --login --norc -eo pipefail -o igncr '{0}'
-    steps:
-      - name: Configure line endings
-        shell: pwsh
-        run: git config --global core.autocrlf input
-
-      - uses: actions/checkout@v7
-
-      - name: Install Cygwin
-        uses: egor-tensin/setup-cygwin@v4.0.5
-        with:
-          packages: make gawk coreutils diffutils grep sed
-
-      - name: Environment
-        run: uname -a
-
-      - name: Run POSHLI tests
-        run: |
-          cd "$(cygpath -u "$GITHUB_WORKSPACE")"
           make check-bundle
           make test
           make test-bundle

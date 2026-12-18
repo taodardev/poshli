@@ -8,6 +8,8 @@
 #  This file is part of POSHLI. See LICENSE for the full license text.
 #
 
+#	Guard for direct sourcing under set -a: in the bundle the global
+#	preamble already disables allexport, so this is a no-op there.
 case $- in
 	*a*) set +a; _poshli_allexport_mod=1 ;;
 	*) unset _poshli_allexport_mod ;;

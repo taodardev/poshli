@@ -100,7 +100,10 @@ _system_is_root_under_nounset() {
 }
 
 _system_id_shim_ok=0
-if _system_run_with_id_shim root id -u 2>/dev/null | grep -qx '0'; then
+# Both modes are probed: as a real root session an applet that ignores PATH
+# also prints 0, so the root probe alone cannot tell the shim from the applet.
+if _system_run_with_id_shim root id -u 2>/dev/null | grep -qx '0' &&
+	_system_run_with_id_shim user id -u 2>/dev/null | grep -qx '1000'; then
 	_system_id_shim_ok=1
 fi
 

@@ -8,6 +8,10 @@
 #  This file is part of POSHLI. See LICENSE for the full license text.
 #
 
+case $- in
+	*a*) set +a; _poshli_allexport_mod=1 ;;
+	*) unset _poshli_allexport_mod ;;
+esac
 if [ -z "${_POSHLI_FS_LOADED+x}" ]; then
 _POSHLI_FS_LOADED=1
 
@@ -441,4 +445,8 @@ fs_mode_allows() {
 		_poshli_fs_mode_allows_mode
 	return 1
 }
+fi
+if [ -n "${_poshli_allexport_mod+x}" ]; then
+	unset _poshli_allexport_mod
+	set -a
 fi

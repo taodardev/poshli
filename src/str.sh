@@ -8,6 +8,10 @@
 #  This file is part of POSHLI. See LICENSE for the full license text.
 #
 
+case $- in
+	*a*) set +a; _poshli_allexport_mod=1 ;;
+	*) unset _poshli_allexport_mod ;;
+esac
 if [ -z "${_POSHLI_STR_LOADED+x}" ]; then
 _POSHLI_STR_LOADED=1
 
@@ -682,4 +686,8 @@ str_quote() {
 	}
 	unset _poshli_str_quote_rest _poshli_str_quote_out _poshli_str_quote_prefix
 }
+fi
+if [ -n "${_poshli_allexport_mod+x}" ]; then
+	unset _poshli_allexport_mod
+	set -a
 fi

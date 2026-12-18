@@ -8,6 +8,10 @@
 #  This file is part of POSHLI. See LICENSE for the full license text.
 #
 
+case $- in
+	*a*) set +a; _poshli_allexport_mod=1 ;;
+	*) unset _poshli_allexport_mod ;;
+esac
 if [ -z "${_POSHLI_NUM_LOADED+x}" ]; then
 _POSHLI_NUM_LOADED=1
 
@@ -206,13 +210,28 @@ num_randomize() {
 		*) return 1 ;;
 	esac
 
+	#	POSIX awk seeds srand() with the time of day (one-second
+	#	resolution), so two calls within the same second would print the
+	#	same value. A freshly forked shell has a new process ID on every
+	#	call; mixing it into the seed keeps successive calls distinct.
+	#	If the child shell cannot run, the seed falls back to the time of
+	#	day (the previous, documented behavior). The first two srand()
+	#	calls read back the time-of-day seed: srand() returns the previous
+	#	seed, which is the time value the first call just installed.
+	_poshli_num_randomize_pid=$(sh -c 'printf "%s" "$$"' 2>/dev/null) || _poshli_num_randomize_pid=0
+	case $_poshli_num_randomize_pid in
+		"" | *[!0123456789]*) _poshli_num_randomize_pid=0 ;;
+	esac
+
 	#	awk validates the portable upper bound and keeps the result
 	#	strictly below the limit. Capture stdout first so a failing
 	#	awk cannot leak partial output (M1).
-	_poshli_num_randomize_out=$(LC_ALL=C awk -v limit="$1" '
+	_poshli_num_randomize_out=$(LC_ALL=C awk -v limit="$1" -v pid="$_poshli_num_randomize_pid" '
 		BEGIN {
 			if (limit + 0 > 2147483647) exit 3
 			srand()
+			seed = srand()
+			srand((seed + pid * 40503) % 2147483647)
 			r = int(rand() * limit)
 			if (r >= limit || r < 0) r = limit - 1
 			printf "%d\n", r
@@ -221,20 +240,20 @@ num_randomize() {
 
 	if [ "$_poshli_num_randomize_status" -eq 3 ]; then
 		printf 'poshli: num_randomize: limit out of range (1..2147483647)\n' >&2
-		unset _poshli_num_randomize_out _poshli_num_randomize_status
+		unset _poshli_num_randomize_out _poshli_num_randomize_status _poshli_num_randomize_pid
 		return 1
 	fi
 	if [ "$_poshli_num_randomize_status" -ne 0 ] || ! num_is_natural "$_poshli_num_randomize_out"; then
 		printf 'poshli: num_randomize: could not generate a random number\n' >&2
-		unset _poshli_num_randomize_out _poshli_num_randomize_status
+		unset _poshli_num_randomize_out _poshli_num_randomize_status _poshli_num_randomize_pid
 		return 1
 	fi
 
 	printf '%s\n' "$_poshli_num_randomize_out" || {
-		unset _poshli_num_randomize_out _poshli_num_randomize_status
+		unset _poshli_num_randomize_out _poshli_num_randomize_status _poshli_num_randomize_pid
 		return 1
 	}
-	unset _poshli_num_randomize_out _poshli_num_randomize_status
+	unset _poshli_num_randomize_out _poshli_num_randomize_status _poshli_num_randomize_pid
 	return 0
 }
 
@@ -673,4 +692,8 @@ num_muldiv() {
 	return 0
 }
 
+fi
+if [ -n "${_poshli_allexport_mod+x}" ]; then
+	unset _poshli_allexport_mod
+	set -a
 fi

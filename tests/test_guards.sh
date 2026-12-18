@@ -287,4 +287,38 @@ run_guard_test '
 '
 assert_true $? "Scenario 5: complex arbitrary loading sequence succeeds"
 
+# ==============================================================================
+# Scenario 6: loading under set -a (allexport) must not export library internals
+# ==============================================================================
+run_guard_test '
+	set -a
+	. ./poshli.sh
+	case $- in *a*) : ;; *) exit 1 ;; esac
+	[ -z "$(env | grep -E "^(_POSHLI_[A-Z_]*|POSHLI_VERSION|_poshli_[a-z0-9_]*)=")" ] || exit 1
+	command -v str_trim >/dev/null 2>&1
+'
+assert_true $? "allexport: bundle does not export internals and restores allexport"
+
+run_guard_test '
+	set -a
+	for _mod in core num fs system case_data str encoding time; do
+		. "./src/${_mod}.sh" || exit 1
+	done
+	unset _mod
+	case $- in *a*) : ;; *) exit 1 ;; esac
+	[ -z "$(env | grep -E "^(_POSHLI_[A-Z_]*|POSHLI_VERSION|_poshli_[a-z0-9_]*)=")" ] || exit 1
+	[ "$POSHLI_VERSION" = "0.0.2" ] &&
+	[ "$_POSHLI_CASE_LOADED" = "1" ] &&
+	[ -n "$_POSHLI_CASE_LOWER" ] &&
+	command -v str_trim >/dev/null 2>&1
+'
+assert_true $? "allexport: every module exports no internals and restores allexport"
+
+run_guard_test '
+	. ./poshli.sh
+	case $- in *a*) exit 1 ;; esac
+	exit 0
+'
+assert_true $? "allexport: stays off when it was off"
+
 test_summary

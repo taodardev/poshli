@@ -8,6 +8,10 @@
 #  This file is part of POSHLI. See LICENSE for the full license text.
 #
 
+case $- in
+	*a*) set +a; _poshli_allexport_mod=1 ;;
+	*) unset _poshli_allexport_mod ;;
+esac
 if [ -z "${_POSHLI_ENCODING_LOADED+x}" ]; then
 _POSHLI_ENCODING_LOADED=1
 
@@ -282,4 +286,8 @@ encoding_base64_decode() {
 	unset _poshli_encoding_base64_decode_esc
 	return 0
 }
+fi
+if [ -n "${_poshli_allexport_mod+x}" ]; then
+	unset _poshli_allexport_mod
+	set -a
 fi

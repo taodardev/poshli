@@ -256,6 +256,48 @@ res=$(num_randomize 5); assert_true $? "num_randomize 5 succeeds"
 num_is_natural "$res"; assert_true $? "num_randomize 5 prints a natural number"
 [ "$res" -lt 5 ]; assert_true $? "num_randomize 5 result is below the limit"
 
+# Successive calls within the same second must not all repeat one value.
+_rnd_a=$(num_randomize 1000000); _rnd_b=$(num_randomize 1000000); _rnd_c=$(num_randomize 1000000); _rnd_d=$(num_randomize 1000000)
+_rnd_e=$(num_randomize 1000000); _rnd_f=$(num_randomize 1000000); _rnd_g=$(num_randomize 1000000); _rnd_h=$(num_randomize 1000000)
+if [ "$_rnd_a" = "$_rnd_b" ] && [ "$_rnd_b" = "$_rnd_c" ] && [ "$_rnd_c" = "$_rnd_d" ] &&
+	[ "$_rnd_d" = "$_rnd_e" ] && [ "$_rnd_e" = "$_rnd_f" ] && [ "$_rnd_f" = "$_rnd_g" ] &&
+	[ "$_rnd_g" = "$_rnd_h" ]; then
+	_rnd_distinct=1
+else
+	_rnd_distinct=0
+fi
+assert_eq "0" "$_rnd_distinct" "num_randomize: successive calls are not all identical"
+unset _rnd_a _rnd_b _rnd_c _rnd_d _rnd_e _rnd_f _rnd_g _rnd_h _rnd_distinct
+
+# Temporaries are cleaned on success and on failure.
+_rnd_clean=1
+num_randomize 5 >/dev/null
+_st=$?
+[ "$_st" -eq 0 ] || _rnd_clean=0
+[ -z "${_poshli_num_randomize_pid+x}${_poshli_num_randomize_out+x}${_poshli_num_randomize_status+x}" ] || _rnd_clean=0
+assert_eq "1" "$_rnd_clean" "num_randomize: temporaries are cleaned on success"
+unset _rnd_clean _st
+
+(
+	_test_shim_awk fail
+	num_randomize 5 >/dev/null 2>&1
+	_st=$?
+	[ "$_st" -eq 1 ] &&
+		[ -z "${_poshli_num_randomize_pid+x}${_poshli_num_randomize_out+x}${_poshli_num_randomize_status+x}" ]
+)
+assert_true $? "num_randomize: temporaries are cleaned on failure"
+
+# Fallback: if the child sh cannot run, the seed falls back to the time
+# of day and the function still returns a valid value in range.
+(
+	# shellcheck disable=SC2317  # invoked indirectly by num_randomize
+	sh() { return 1; }
+	_out=$(num_randomize 5 2>/dev/null)
+	_st=$?
+	[ "$_st" -eq 0 ] && num_is_natural "$_out" && [ "$_out" -lt 5 ]
+)
+assert_true $? "num_randomize: falls back to the time seed when the child sh fails"
+
 # Result always stays within [0, limit) over repeated calls
 _i=0
 _rand_ok=0

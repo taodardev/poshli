@@ -31,6 +31,10 @@
 #	X <src> <dst>...	code point src maps to the code points dst...
 #
 
+case $- in
+	*a*) set +a; _poshli_allexport_mod=1 ;;
+	*) unset _poshli_allexport_mod ;;
+esac
 if [ -z "${_POSHLI_CASE_LOADED+x}" ]; then
 _POSHLI_CASE_LOADED=1
 
@@ -1482,4 +1486,8 @@ X FB14 0544 0535
 X FB15 0544 053B
 X FB16 054E 0546
 X FB17 0544 053D'
+fi
+if [ -n "${_poshli_allexport_mod+x}" ]; then
+	unset _poshli_allexport_mod
+	set -a
 fi

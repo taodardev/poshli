@@ -13,14 +13,30 @@
 # <https://spdx.org/licenses/Unicode-DFS-2016.html>.
 #
 [ -n "${_POSHLI_LOADED+x}" ] && return 0
+case $- in
+	*a*) set +a; _poshli_allexport=1 ;;
+	*) unset _poshli_allexport ;;
+esac
 _POSHLI_LOADED=1
 
+case $- in
+	*a*) set +a; _poshli_allexport_mod=1 ;;
+	*) unset _poshli_allexport_mod ;;
+esac
 if [ -z "${_POSHLI_CORE_LOADED+x}" ]; then
 _POSHLI_CORE_LOADED=1
 
 POSHLI_VERSION='0.0.2'
 fi
+if [ -n "${_poshli_allexport_mod+x}" ]; then
+	unset _poshli_allexport_mod
+	set -a
+fi
 
+case $- in
+	*a*) set +a; _poshli_allexport_mod=1 ;;
+	*) unset _poshli_allexport_mod ;;
+esac
 if [ -z "${_POSHLI_NUM_LOADED+x}" ]; then
 _POSHLI_NUM_LOADED=1
 
@@ -145,10 +161,17 @@ num_randomize() {
 		*) return 1 ;;
 	esac
 
-	_poshli_num_randomize_out=$(LC_ALL=C awk -v limit="$1" '
+	_poshli_num_randomize_pid=$(sh -c 'printf "%s" "$$"' 2>/dev/null) || _poshli_num_randomize_pid=0
+	case $_poshli_num_randomize_pid in
+		"" | *[!0123456789]*) _poshli_num_randomize_pid=0 ;;
+	esac
+
+	_poshli_num_randomize_out=$(LC_ALL=C awk -v limit="$1" -v pid="$_poshli_num_randomize_pid" '
 		BEGIN {
 			if (limit + 0 > 2147483647) exit 3
 			srand()
+			seed = srand()
+			srand((seed + pid * 40503) % 2147483647)
 			r = int(rand() * limit)
 			if (r >= limit || r < 0) r = limit - 1
 			printf "%d\n", r
@@ -157,20 +180,20 @@ num_randomize() {
 
 	if [ "$_poshli_num_randomize_status" -eq 3 ]; then
 		printf 'poshli: num_randomize: limit out of range (1..2147483647)\n' >&2
-		unset _poshli_num_randomize_out _poshli_num_randomize_status
+		unset _poshli_num_randomize_out _poshli_num_randomize_status _poshli_num_randomize_pid
 		return 1
 	fi
 	if [ "$_poshli_num_randomize_status" -ne 0 ] || ! num_is_natural "$_poshli_num_randomize_out"; then
 		printf 'poshli: num_randomize: could not generate a random number\n' >&2
-		unset _poshli_num_randomize_out _poshli_num_randomize_status
+		unset _poshli_num_randomize_out _poshli_num_randomize_status _poshli_num_randomize_pid
 		return 1
 	fi
 
 	printf '%s\n' "$_poshli_num_randomize_out" || {
-		unset _poshli_num_randomize_out _poshli_num_randomize_status
+		unset _poshli_num_randomize_out _poshli_num_randomize_status _poshli_num_randomize_pid
 		return 1
 	}
-	unset _poshli_num_randomize_out _poshli_num_randomize_status
+	unset _poshli_num_randomize_out _poshli_num_randomize_status _poshli_num_randomize_pid
 	return 0
 }
 
@@ -507,7 +530,15 @@ num_muldiv() {
 }
 
 fi
+if [ -n "${_poshli_allexport_mod+x}" ]; then
+	unset _poshli_allexport_mod
+	set -a
+fi
 
+case $- in
+	*a*) set +a; _poshli_allexport_mod=1 ;;
+	*) unset _poshli_allexport_mod ;;
+esac
 if [ -z "${_POSHLI_FS_LOADED+x}" ]; then
 _POSHLI_FS_LOADED=1
 
@@ -782,7 +813,15 @@ fs_mode_allows() {
 	return 1
 }
 fi
+if [ -n "${_poshli_allexport_mod+x}" ]; then
+	unset _poshli_allexport_mod
+	set -a
+fi
 
+case $- in
+	*a*) set +a; _poshli_allexport_mod=1 ;;
+	*) unset _poshli_allexport_mod ;;
+esac
 if [ -z "${_POSHLI_SYSTEM_LOADED+x}" ]; then
 _POSHLI_SYSTEM_LOADED=1
 
@@ -854,7 +893,15 @@ system_tmpdir() {
 }
 
 fi
+if [ -n "${_poshli_allexport_mod+x}" ]; then
+	unset _poshli_allexport_mod
+	set -a
+fi
 
+case $- in
+	*a*) set +a; _poshli_allexport_mod=1 ;;
+	*) unset _poshli_allexport_mod ;;
+esac
 if [ -z "${_POSHLI_CASE_LOADED+x}" ]; then
 _POSHLI_CASE_LOADED=1
 
@@ -2307,7 +2354,15 @@ X FB15 0544 053B
 X FB16 054E 0546
 X FB17 0544 053D'
 fi
+if [ -n "${_poshli_allexport_mod+x}" ]; then
+	unset _poshli_allexport_mod
+	set -a
+fi
 
+case $- in
+	*a*) set +a; _poshli_allexport_mod=1 ;;
+	*) unset _poshli_allexport_mod ;;
+esac
 if [ -z "${_POSHLI_STR_LOADED+x}" ]; then
 _POSHLI_STR_LOADED=1
 
@@ -2765,7 +2820,15 @@ str_quote() {
 	unset _poshli_str_quote_rest _poshli_str_quote_out _poshli_str_quote_prefix
 }
 fi
+if [ -n "${_poshli_allexport_mod+x}" ]; then
+	unset _poshli_allexport_mod
+	set -a
+fi
 
+case $- in
+	*a*) set +a; _poshli_allexport_mod=1 ;;
+	*) unset _poshli_allexport_mod ;;
+esac
 if [ -z "${_POSHLI_ENCODING_LOADED+x}" ]; then
 _POSHLI_ENCODING_LOADED=1
 
@@ -2891,7 +2954,15 @@ encoding_base64_decode() {
 	return 0
 }
 fi
+if [ -n "${_poshli_allexport_mod+x}" ]; then
+	unset _poshli_allexport_mod
+	set -a
+fi
 
+case $- in
+	*a*) set +a; _poshli_allexport_mod=1 ;;
+	*) unset _poshli_allexport_mod ;;
+esac
 if [ -z "${_POSHLI_TIME_LOADED+x}" ]; then
 _POSHLI_TIME_LOADED=1
 
@@ -3128,4 +3199,12 @@ time_format_duration() {
 	)
 }
 
+fi
+if [ -n "${_poshli_allexport_mod+x}" ]; then
+	unset _poshli_allexport_mod
+	set -a
+fi
+if [ -n "${_poshli_allexport+x}" ]; then
+	unset _poshli_allexport
+	set -a
 fi

@@ -12,14 +12,18 @@ script_dir=$(cd "$(dirname "$0")" && pwd) || exit 1
 
 line='  Hello, World!  '
 trimmed=$(str_trim "$line") || exit 1
+left=$(str_trim_left "$line") || exit 1
+right=$(str_trim_right "$line") || exit 1
 lower=$(str_lower "$trimmed") || exit 1
 upper=$(str_upper "$trimmed") || exit 1
 replaced=$(str_replace "World" "POSHLI" "$trimmed") || exit 1
 quoted=$(str_quote "$trimmed") || exit 1
 
+[ "$left" = "Hello, World!  " ] || exit 1
+[ "$right" = "  Hello, World!" ] || exit 1
 [ "$lower" = "hello, world!" ] || exit 1
 [ "$upper" = "HELLO, WORLD!" ] || exit 1
 [ "$replaced" = "Hello, POSHLI!" ] || exit 1
 
-printf 'trimmed: %s\nlower: %s\nupper: %s\nreplaced: %s\nquoted: %s\n' \
-	"$trimmed" "$lower" "$upper" "$replaced" "$quoted"
+printf 'trimmed: %s\nleft: %s\nright: %s\nlower: %s\nupper: %s\nreplaced: %s\nquoted: %s\n' \
+	"$trimmed" "$left" "$right" "$lower" "$upper" "$replaced" "$quoted"

@@ -273,6 +273,38 @@ time_parse_hhmm() {
 	)
 }
 
+time_parse_date() {
+#	Parses a strict ISO date YYYY-MM-DD and prints the number of days
+#	from 1970-01-01 to the date.
+#
+#	Returns 0 on success, 1 for a malformed or invalid date or a write
+#	failure, and 2 when no argument is passed. Invalid input produces no
+#	stdout.
+#
+#	The format is exactly four digits, a hyphen, two digits, a hyphen and
+#	two digits (0001-01-01..9999-12-31). The date must be valid in the
+#	proleptic Gregorian calendar; no clock, date utility, time zone, DST
+#	or locale is used.
+#
+#	Example of use:
+#		d=$(time_parse_date 2026-12-09) || exit 1
+#		printf '%s\n' "$d"   # 20796
+	[ $# -ge 1 ] || return 2
+	(
+		case $1 in
+			[0123456789][0123456789][0123456789][0123456789]-[0123456789][0123456789]-[0123456789][0123456789]) ;;
+			*) exit 1 ;;
+		esac
+		_poshli_time_parse_date_year=${1%%-*}
+		_poshli_time_parse_date_rest=${1#*-}
+		_poshli_time_parse_date_month=${_poshli_time_parse_date_rest%%-*}
+		_poshli_time_parse_date_day=${_poshli_time_parse_date_rest#*-}
+		time_civil_to_day "$_poshli_time_parse_date_year" \
+			"$_poshli_time_parse_date_month" \
+			"$_poshli_time_parse_date_day"
+	)
+}
+
 time_format_duration() {
 #	Formats "$1" seconds as [-]HH:MM:SS.
 #

@@ -26,6 +26,8 @@ fs_is_readable; assert_status 1 $? "fs_is_readable requires argument (status 1)"
 fs_is_writable; assert_status 1 $? "fs_is_writable requires argument (status 1)"
 fs_is_exec; assert_status 1 $? "fs_is_exec requires argument (status 1)"
 fs_is_empty_file; assert_status 1 $? "fs_is_empty_file requires argument (status 1)"
+fs_is_nonempty_file; assert_status 1 $? "fs_is_nonempty_file requires argument (status 1)"
+fs_is_symlink; assert_status 1 $? "fs_is_symlink requires argument (status 1)"
 fs_is_plain_text; assert_status 2 $? "fs_is_plain_text requires argument (status 2)"
 
 # Setup temporary test fixtures. Use a private directory under /tmp created
@@ -161,6 +163,20 @@ fs_is_empty_file "$EMPTY_FILE"; assert_true $? "fs_is_empty_file: 0-byte file"
 fs_is_empty_file "$REG_FILE"; assert_false $? "fs_is_empty_file: file with content"
 fs_is_empty_file "$SUB_DIR"; assert_false $? "fs_is_empty_file: directory is not empty file"
 fs_is_empty_file "$NON_EXISTENT"; assert_false $? "fs_is_empty_file: non-existent path"
+
+# fs_is_nonempty_file
+fs_is_nonempty_file "$REG_FILE"; assert_true $? "fs_is_nonempty_file: regular file with content"
+fs_is_nonempty_file "$LINK_FILE"; assert_true $? "fs_is_nonempty_file: symlink to non-empty regular file"
+fs_is_nonempty_file "$EMPTY_FILE"; assert_false $? "fs_is_nonempty_file: 0-byte file"
+fs_is_nonempty_file "$SUB_DIR"; assert_false $? "fs_is_nonempty_file: directory is not a regular file"
+fs_is_nonempty_file "$NON_EXISTENT"; assert_false $? "fs_is_nonempty_file: non-existent path"
+
+# fs_is_symlink
+fs_is_symlink "$LINK_FILE"; assert_true $? "fs_is_symlink: symlink to regular file"
+fs_is_symlink "$BROKEN_LINK"; assert_true $? "fs_is_symlink: dangling symlink"
+fs_is_symlink "$REG_FILE"; assert_false $? "fs_is_symlink: regular file"
+fs_is_symlink "$SUB_DIR"; assert_false $? "fs_is_symlink: directory"
+fs_is_symlink "$NON_EXISTENT"; assert_false $? "fs_is_symlink: non-existent path"
 
 # fs_is_plain_text: must be plain text
 fs_is_plain_text "$REG_FILE"; assert_true $? "fs_is_plain_text: ASCII text file"

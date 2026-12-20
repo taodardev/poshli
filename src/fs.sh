@@ -83,6 +83,29 @@ fs_is_empty_file() {
 	[ -f "$1" ] && [ ! -s "$1" ]
 }
 
+fs_is_nonempty_file() {
+#	Returns 0 if the path is an existing regular file of size greater
+#	than 0 bytes. Symlinks are followed.
+#	Returns 1 otherwise, including when no argument is passed.
+#
+#	Example of use:
+#	fs_is_nonempty_file "$file" && echo "File has content" || echo "File is empty, not regular or missing"
+#
+	[ $# -ge 1 ] || return 1
+	[ -f "$1" ] && [ -s "$1" ]
+}
+
+fs_is_symlink() {
+#	Returns 0 if the path is a symbolic link, including a dangling link.
+#	Returns 1 otherwise, including when no argument is passed.
+#
+#	Example of use:
+#	fs_is_symlink "$path" && echo "Path is a symbolic link" || echo "Path is not a symbolic link"
+#
+	[ $# -ge 1 ] || return 1
+	[ -L "$1" ]
+}
+
 fs_is_plain_text() {
 #	Returns 0 if the path is a regular readable file whose first 4096
 #	bytes are plain text: a valid UTF-8 sequence with no NUL bytes and

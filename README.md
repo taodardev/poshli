@@ -13,7 +13,7 @@
 - **Predictable return codes**: Boolean predicates return `0` (true) or `1` (false), and never return `2`; an absent, empty, or invalid input is treated as false when the predicate can answer the question. Operational functions return `0` on success, `1` for invalid input or failure, and `2` for invalid usage, such as a missing mandatory argument.
 - **Unicode-aware helpers**: `str_len` counts Unicode code points in valid UTF-8 independently of the locale and rejects invalid UTF-8. `str_lower`/`str_upper` apply Unicode case mapping (Latin, Greek and Cyrillic guaranteed) with data generated into the library itself, so the result is identical in every locale and shell and cannot vary between conforming `awk` implementations; valid code points without a mapping (emoji, CJK, symbols) are preserved unchanged and invalid UTF-8 is rejected with status `1`.
 - **Runtime preflight**: `system_is_root`, `system_has_command` and `system_tmpdir` cover effective privilege, command availability and a validated temporary-directory base. They do not report system information, manage services or create temporary files.
-- **Deterministic calendar arithmetic**: `time_civil_to_day`, `time_day_to_civil`, `time_weekday`, `time_parse_hhmm` and `time_format_duration` work on the proleptic Gregorian calendar from `0001-01-01` to `9999-12-31`, without `date`, time zones, DST or locale.
+- **Deterministic calendar arithmetic**: `time_civil_to_day`, `time_day_to_civil`, `time_weekday`, `time_parse_hhmm`, `time_parse_date` and `time_format_duration` work on the proleptic Gregorian calendar from `0001-01-01` to `9999-12-31`, without `date`, time zones, DST or locale.
 - **Minimal dependencies (POSIX-first)**: Built around the POSIX shell and standard POSIX utilities (`od`, `awk`, `wc`, `ls`, `id`) following the [Dependency Policy](#dependency-policy). No non-POSIX tool is needed at runtime: Base64 encoding and decoding are implemented with `od`, `wc`, `awk` and the shell `printf`, without the external `base64` command. Case mapping works over numeric code points with data generated at development time (Python is a development-only tool): the runtime needs no Unicode database, no extra tool, and no Unicode-aware `awk`.
 
 ---
@@ -145,10 +145,11 @@ Related functions follow a predictable pattern and differ only in a small, regul
 ```text
 str_starts_with / str_ends_with
 str_remove_prefix / str_remove_suffix
+str_trim_left   / str_trim_right
 str_len         / str_len_bytes
 encoding_base64_encode / encoding_base64_decode
 num_is_integer, num_is_natural, num_is_number, num_is_hex, num_is_bin, num_is_octal, num_is_bool
-fs_is_file, fs_is_dir, fs_is_readable, fs_is_writable, fs_is_exec, fs_is_empty_file, fs_is_plain_text
+fs_is_file, fs_is_dir, fs_is_readable, fs_is_writable, fs_is_exec, fs_is_empty_file, fs_is_nonempty_file, fs_is_symlink, fs_is_plain_text
 ```
 
 ---
@@ -161,7 +162,7 @@ POSHLI follows Semantic Versioning using the format:
 MAJOR.MINOR.PATCH
 ```
 
-The current version is exposed as `POSHLI_VERSION` (see [Library Metadata](#library-metadata-core)) and is currently `0.0.2`.
+The current version is exposed as `POSHLI_VERSION` (see [Library Metadata](#library-metadata-core)) and is currently `0.1.0`.
 
 ### PATCH — compatible fixes
 
@@ -268,7 +269,7 @@ Every public function is classified with the [dependency levels](#dependency-lev
 | `num_in_range <val> <min> <max>` | 2 | `awk` | Exact string comparison in the C locale; no shell arithmetic. Indirect: `num_is_integer` (level 1). |
 | `num_clamp <val> <min> <max>` | 2 | `awk` | Exact string comparison and selection; the output is one of the inputs. Indirect: `num_is_integer` (level 1). |
 | `num_muldiv <a> <b> <c> <mode>` | 2 | `awk`, shell `printf` | Exact double-based arithmetic with documented bounds; `printf "%.0f"`. Indirect: `num_is_integer` (level 1). |
-| `fs_is_file`, `fs_is_dir`, `fs_is_readable`, `fs_is_writable`, `fs_is_exec`, `fs_is_empty_file` | 1 | none | Pure POSIX shell (`test`). |
+| `fs_is_file`, `fs_is_dir`, `fs_is_readable`, `fs_is_writable`, `fs_is_exec`, `fs_is_empty_file`, `fs_is_nonempty_file`, `fs_is_symlink` | 1 | none | Pure POSIX shell (`test`). |
 | `fs_is_plain_text` | 2 | `od`, `awk` | Also `test` (level 1). Documented byte heuristic; see [Filesystem](#2-filesystem-checks-fssh). |
 | `fs_is_world_writable <path>` | 2 | `ls` | Also `test` (level 1). Checks the others-write mode bit from the first field of `ls -ldL`; never reads file contents. |
 | `fs_is_owned_by_current_user <path>` | 2 | `ls`, `id` | Also `test` (level 1). Compares the owner from `ls -nldL` with the effective UID from `id -u`. |
@@ -276,8 +277,8 @@ Every public function is classified with the [dependency levels](#dependency-lev
 | `system_is_root` | 2 | `id` | Uses `id -u` (level 2); fails closed when `id` cannot be queried. It does not use `$EUID` or `whoami`. |
 | `system_has_command` | 1 | none | Shell builtin `command -v`; resolves external commands, builtins, functions and aliases, without executing them. |
 | `system_tmpdir` | 1 | none | `test` (level 1). Validates `TMPDIR` or `/tmp`; it does not create files or directories. |
-| `time_civil_to_day`, `time_day_to_civil`, `time_weekday`, `time_parse_hhmm`, `time_format_duration` | 1 | none | Pure POSIX shell (`case`, parameter expansion, `printf`, integer arithmetic). No clock, `date`, time zone, DST or locale. |
-| `str_empty`, `str_trim`, `str_starts_with`, `str_ends_with`, `str_contains`, `str_replace`, `str_remove_prefix`, `str_remove_suffix`, `str_repeat`, `str_join`, `str_quote` | 1 | none | Pure POSIX shell (`test`, `case`, parameter expansion, `printf`, `shift`). |
+| `time_civil_to_day`, `time_day_to_civil`, `time_weekday`, `time_parse_hhmm`, `time_parse_date`, `time_format_duration` | 1 | none | Pure POSIX shell (`case`, parameter expansion, `printf`, integer arithmetic). No clock, `date`, time zone, DST or locale. |
+| `str_empty`, `str_trim`, `str_trim_left`, `str_trim_right`, `str_starts_with`, `str_ends_with`, `str_contains`, `str_replace`, `str_remove_prefix`, `str_remove_suffix`, `str_repeat`, `str_join`, `str_quote` | 1 | none | Pure POSIX shell (`test`, `case`, parameter expansion, `printf`, `shift`). |
 | `str_lower`, `str_upper` | 2 | `od`, `awk`, shell `printf` | Implemented by a private internal helper; the mapping data (`src/case_data.sh`) is embedded in the library, not an external dependency. |
 | `str_len` | 2 | `od`, `awk` | UTF-8 validation and code-point counting over byte numbers. |
 | `str_len_bytes` | 2 | `wc`, `awk` | `awk` only normalizes the `wc` output (some BSD and macOS `wc` pad counts with leading blanks); the count itself comes from `wc -c`. |
@@ -294,7 +295,7 @@ Every public function is classified with the [dependency levels](#dependency-lev
 
 | Variable | Description |
 | :--- | :--- |
-| `POSHLI_VERSION` | Constant string exposed by the loaded library containing the current POSHLI release version (e.g. `'0.0.2'`). |
+| `POSHLI_VERSION` | Constant string exposed by the loaded library containing the current POSHLI release version (e.g. `'0.1.0'`). |
 
 ---
 
@@ -365,12 +366,14 @@ The same convention applies to `num_to_decimal` and `num_randomize`: invalid inp
 | `fs_is_writable <path>` | Returns 0 if `<path>` exists and has write permissions (`[ -w ]`). |
 | `fs_is_exec <path>` | Returns 0 if `<path>` exists and has execute permissions (`[ -x ]`). |
 | `fs_is_empty_file <path>` | Returns 0 if `<path>` exists, is a regular file, and its size is 0 bytes (`[ -f ] && [ ! -s ]`). |
+| `fs_is_nonempty_file <path>` | Returns 0 if `<path>` exists, is a regular file, and its size is greater than 0 bytes (`[ -f ] && [ -s ]`). Symlinks are followed. |
+| `fs_is_symlink <path>` | Returns 0 if `<path>` is a symbolic link, including a dangling symlink (`[ -L ]`). Returns 1 otherwise. |
 | `fs_is_plain_text <path>` | Returns 0 if `<path>` is a regular, readable file (symlinks are followed) and its first 4096 bytes are plain text: valid UTF-8, no NUL bytes, and no control characters other than TAB (`0x09`), LF (`0x0A`) and CR (`0x0D`) (an empty file is plain text). Returns 1 if the inspected content is not plain text (silently), or if the file does not exist, is unreadable, is not a regular file or its content cannot be read or validated (diagnostic on stderr, stdout empty); 2 if no argument is passed. |
 | `fs_is_world_writable <path>` | **Operational** (like `fs_is_plain_text`). Returns 0 if `<path>` is a regular file or directory (symlinks are followed) whose mode has the others-write bit set; 1 silently if it does not; 1 with a diagnostic if the mode cannot be read or interpreted; 2 if no argument is passed. It checks mode bits only, not ACLs, read-only mounts, immutable attributes, the sticky bit or the TOCTOU window. It reads only the mode field of `ls -ldL`, never the file contents. |
 | `fs_is_owned_by_current_user <path>` | **Operational**. Returns 0 if `<path>` is a regular file or directory (symlinks are followed) whose owner is the current effective UID (`id -u`); 1 silently if it is owned by another user; 1 with a diagnostic if `ls -nldL` or `id` fails or the owner field is not numeric; 2 if no argument is passed. Only ownership is checked: ACLs, mount options and the TOCTOU window are out of scope. |
 | `fs_mode_allows <path> <class> <perm>` | **Operational**. Returns 0 if the regular file or directory `<path>` (symlinks are followed) grants permission `<perm>` (`r`, `w` or `x`) to `<class>` (`user`, `group` or `other`) in its mode bits; 1 silently if it does not, or if the path is missing or not a regular file/directory; 1 with a diagnostic if `ls` fails, the mode is unparsable, or `<class>`/`<perm>` is invalid; 2 if fewer than three arguments are passed. For `x`, `x`, `s` and `t` count as executable/searchable; `S` and `T` do not. Mode bits only; `fs_is_world_writable` is the `other w` case. |
 
-*The six file-system predicates (`fs_is_file`, `fs_is_dir`, `fs_is_readable`, `fs_is_writable`, `fs_is_exec` and `fs_is_empty_file`) return `1` when the path argument is missing. `fs_is_plain_text`, `fs_is_world_writable`, `fs_is_owned_by_current_user` and `fs_mode_allows` are operational functions, not predicates: they return `2` when their mandatory arguments are missing, and `1` when the content, owner or mode cannot be evaluated.*
+*The eight file-system predicates (`fs_is_file`, `fs_is_dir`, `fs_is_readable`, `fs_is_writable`, `fs_is_exec`, `fs_is_empty_file`, `fs_is_nonempty_file` and `fs_is_symlink`) return `1` when the path argument is missing. `fs_is_plain_text`, `fs_is_world_writable`, `fs_is_owned_by_current_user` and `fs_mode_allows` are operational functions, not predicates: they return `2` when their mandatory arguments are missing, and `1` when the content, owner or mode cannot be evaluated.*
 
 > **`fs_is_plain_text` contract**: the file must be regular and readable. At most the first **4096 bytes** are inspected, and they must form a valid UTF-8 sequence (validated explicitly over bytes; overlong forms, surrogates and code points above `U+10FFFF` are rejected) with no NUL bytes and no control characters other than TAB (`0x09`), LF (`0x0A`) and CR (`0x0D`). The only control characters accepted are those three: DEL (`0x7F`) and the C1 controls (`U+0080`–`U+009F`) are rejected as well. An empty file is plain text. The result is deterministic and independent of the locale and of the installed tools: it is a documented byte heuristic implemented with the POSIX utilities `od` and `awk`; `file(1)` is **not** used. Content that is not plain text returns `1` silently; failures to read or validate the content also return `1`, but print a diagnostic on stderr and never write to stdout. Tool failures are therefore distinguishable from a negative result without changing the return-code contract.
 >
@@ -392,6 +395,8 @@ The same convention applies to `num_to_decimal` and `num_randomize`: invalid inp
 | :--- | :--- |
 | `str_empty [str]` | Returns 0 if `[str]` is empty (`""`) or if no argument is given. Returns 1 if `[str]` contains at least one character. |
 | `str_trim [str]` | Prints `[str]` with leading and trailing spaces and tabs removed. If no argument is given, treats it as empty string. Preserves internal spacing. Returns 0 on success. |
+| `str_trim_left [str]` | Prints `[str]` with leading spaces and tabs removed. Preserves trailing whitespace and internal spacing. If no argument is given, treats it as empty string. Returns 0 on success and 1 on a write error. |
+| `str_trim_right [str]` | Prints `[str]` with trailing spaces and tabs removed. Preserves leading whitespace and internal spacing. If no argument is given, treats it as empty string. Returns 0 on success and 1 on a write error. |
 | `str_lower [str]` | Prints `[str]` converted to lowercase with Unicode case mapping (guaranteed for ASCII, Latin, Greek and Cyrillic; every other code point with a generated mapping is converted too). Code points without a mapping (emoji, CJK, symbols, punctuation, combining marks) are preserved unchanged. Invalid UTF-8 prints nothing, writes a diagnostic to standard error, and returns `1`; the same happens if `od` cannot read the input bytes. If no argument is given, treats it as empty string and prints ``. See [Unicode Support](#unicode-support). |
 | `str_upper [str]` | Prints `[str]` converted to uppercase. Same behavior as `str_lower`, including the unconditional one-to-many mappings (`str_upper "grüße"` prints `GRÜSSE`). |
 | `str_starts_with <str> <prefix>` | Returns 0 if `<str>` begins with `<prefix>`, and 1 otherwise. Returns 1 if arguments are missing or insufficient. |
@@ -406,7 +411,7 @@ The same convention applies to `num_to_decimal` and `num_randomize`: invalid inp
 | `str_join <separator> [item...]` | Prints the items joined by the separator on one line. The separator is mandatory; zero items print an empty line. Empty items are preserved (`str_join "," "" ""` prints `,`), and items may contain newlines. Returns `0` on success, `1` on a write error, and `2` when the separator is missing. |
 | `str_quote [str]` | Prints `<str>` as a single POSIX shell word: it is wrapped in single quotes and every embedded `'` is encoded as `'\''`. Evaluating the result as one word recovers the original bytes exactly, including spaces, tabs, newlines and shell metacharacters. The encoding is valid but not necessarily minimal (a leading or trailing quote can leave redundant empty quotes). With no argument it prints `''`. Returns `0` on success and `1` on a write error. It quotes data; it does not validate it. |
 
-*The operational functions that require multiple mandatory arguments (`str_replace`, `str_remove_prefix`, `str_remove_suffix`, `str_repeat` and `str_join`) return `2` when arguments are missing. `str_quote` has an optional argument, like `str_trim`, `str_lower`, `str_upper`, `str_len` and `str_len_bytes`.*
+*The operational functions that require multiple mandatory arguments (`str_replace`, `str_remove_prefix`, `str_remove_suffix`, `str_repeat` and `str_join`) return `2` when arguments are missing. `str_quote` has an optional argument, like `str_trim`, `str_trim_left`, `str_trim_right`, `str_lower`, `str_upper`, `str_len` and `str_len_bytes`.*
 
 ---
 
@@ -457,6 +462,7 @@ The module provides deterministic proleptic Gregorian calendar arithmetic. It ne
 | `time_day_to_civil <day>` | Prints the date as `YYYY-MM-DD`. The day must be in `-719162..2932896` (`0001-01-01..9999-12-31`). Returns 0 on success; returns 1 for an invalid or out-of-range day or a write failure; returns 2 if no argument is passed. Invalid input produces no stdout. |
 | `time_weekday <day>` | Prints the ISO weekday (`1`=Monday … `7`=Sunday) for the absolute day, which must be in `-719162..2932896`. Days before the epoch are handled with a normalized remainder. Returns 0 on success; returns 1 for an invalid or out-of-range day or a write failure; returns 2 if no argument is passed. Invalid input produces no stdout. |
 | `time_parse_hhmm <HH:MM>` | Parses exactly two digits, a colon and two digits (`00:00`..`23:59`) and prints the seconds since midnight, in `0..86340`. It rejects `24:00`, `23:60`, `1:00`, `01:0` and `01:00:00`. Returns 0 on success; returns 1 for a malformed time or a write failure; returns 2 if no argument is passed. Invalid input produces no stdout. |
+| `time_parse_date <YYYY-MM-DD>` | Parses a strict `YYYY-MM-DD` date (`0001-01-01..9999-12-31`, exactly four, two and two digits, valid proleptic Gregorian date) and prints the number of days from `1970-01-01`. Returns 0 on success; returns 1 for a malformed or invalid date or a write failure; returns 2 if no argument is passed. Invalid input produces no stdout. |
 | `time_format_duration <seconds>` | Prints `[-]HH:MM:SS`. Hours are not limited to 24 and have at least two digits; zero is `00:00:00`; a negative value has a single leading `-`. The input is limited to `-2147483647..2147483647` seconds (about 68 years) so the arithmetic is safe on a 32-bit shell. Returns 0 on success; returns 1 for an invalid or out-of-range number or a write failure; returns 2 if no argument is passed. Invalid input produces no stdout. |
 
 ---
@@ -493,6 +499,8 @@ Compact per-function contract: arguments, successful `stdout`, `stderr` behaviou
 | `fs_is_writable <path>` | 1 | none | silent | `0` true; `1` false/missing |
 | `fs_is_exec <path>` | 1 | none | silent | `0` true; `1` false/missing |
 | `fs_is_empty_file <path>` | 1 | none | silent | `0` true; `1` false/missing |
+| `fs_is_nonempty_file <path>` | 1 | none | silent | `0` true; `1` false/missing |
+| `fs_is_symlink <path>` | 1 | none | silent | `0` true; `1` false/missing |
 | `fs_is_plain_text <path>` | 1 | none | silent for not-plain-text; diagnostic on unreadable/non-regular/validation failure | `0` plain text; `1` not/failure; `2` missing |
 | `fs_is_world_writable <path>` | 1 | none | silent negative/missing/other type; diagnostic on ls/parse failure | `0` set; `1` not set/failure; `2` missing |
 | `fs_is_owned_by_current_user <path>` | 1 | none | silent negative/missing/other type; diagnostic on ls/id/parse failure | `0` owned; `1` not/failure; `2` missing |
@@ -504,6 +512,8 @@ Compact per-function contract: arguments, successful `stdout`, `stderr` behaviou
 | :--- | :--- | :--- | :--- | :--- |
 | `str_empty [str]` | 0–1 | none | silent | `0` empty/missing; `1` non-empty |
 | `str_trim [str]` | 0–1 | trimmed line | silent | `0` success; `1` write error |
+| `str_trim_left [str]` | 0–1 | left-trimmed line | silent | `0` success; `1` write error |
+| `str_trim_right [str]` | 0–1 | right-trimmed line | silent | `0` success; `1` write error |
 | `str_lower [str]` | 0–1 | mapped line | diagnostic on invalid UTF-8/od/case-data failure | `0` success; `1` failure |
 | `str_upper [str]` | 0–1 | mapped line | diagnostic on invalid UTF-8/od/case-data failure | `0` success; `1` failure |
 | `str_starts_with <str> <prefix>` | 2 | none | silent | `0` true; `1` false/missing |
@@ -541,6 +551,7 @@ Compact per-function contract: arguments, successful `stdout`, `stderr` behaviou
 | `time_day_to_civil <day>` | 1 | `YYYY-MM-DD` line | silent | `0` success; `1` invalid/write error; `2` missing |
 | `time_weekday <day>` | 1 | weekday `1..7` line | silent | `0` success; `1` invalid/write error; `2` missing |
 | `time_parse_hhmm <HH:MM>` | 1 | seconds line | silent | `0` success; `1` malformed/write error; `2` missing |
+| `time_parse_date <YYYY-MM-DD>` | 1 | integer line | silent | `0` success; `1` invalid/write error; `2` missing |
 | `time_format_duration <seconds>` | 1 | `[-]HH:MM:SS` line | silent | `0` success; `1` invalid/write error; `2` missing |
 
 ---
@@ -568,9 +579,9 @@ Runnable POSIX shell examples live in `examples/`; run them all with `make check
 | Example | Demonstrates |
 | :--- | :--- |
 | `examples/validate-input.sh` | numeric and boolean validation (`num_is_integer`, `num_is_bool`, `num_in_range`) and `str_trim` |
-| `examples/strings.sh` | `str_trim`, `str_lower`, `str_upper`, `str_replace` and `str_quote` |
+| `examples/strings.sh` | `str_trim`, `str_trim_left`, `str_trim_right`, `str_lower`, `str_upper`, `str_replace` and `str_quote` |
 | `examples/base64-file.sh` | `encoding_base64_encode` and decoding to a file with `encoding_base64_decode` without capturing binary in a variable |
-| `examples/dates.sh` | deterministic calendar helpers (`time_civil_to_day`, `time_day_to_civil`, `time_weekday`, `time_parse_hhmm`, `time_format_duration`) |
+| `examples/dates.sh` | deterministic calendar helpers (`time_civil_to_day`, `time_day_to_civil`, `time_weekday`, `time_parse_hhmm`, `time_parse_date`, `time_format_duration`) |
 | `examples/tmpdir.sh` | selecting a temporary base with `system_tmpdir` and creating a private working directory (`umask 077`, non-recursive `mkdir`, cleanup trap) |
 
 ---

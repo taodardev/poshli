@@ -26,7 +26,7 @@ esac
 if [ -z "${_POSHLI_CORE_LOADED+x}" ]; then
 _POSHLI_CORE_LOADED=1
 
-POSHLI_VERSION='0.0.2'
+POSHLI_VERSION='0.1.0'
 fi
 if [ -n "${_poshli_allexport_mod+x}" ]; then
 	unset _poshli_allexport_mod
@@ -570,6 +570,16 @@ fs_is_exec() {
 fs_is_empty_file() {
 	[ $# -ge 1 ] || return 1
 	[ -f "$1" ] && [ ! -s "$1" ]
+}
+
+fs_is_nonempty_file() {
+	[ $# -ge 1 ] || return 1
+	[ -f "$1" ] && [ -s "$1" ]
+}
+
+fs_is_symlink() {
+	[ $# -ge 1 ] || return 1
+	[ -L "$1" ]
 }
 
 fs_is_plain_text() {
@@ -2394,6 +2404,34 @@ str_trim() {
 	unset _poshli_str_trim_value
 }
 
+str_trim_left() {
+	if [ $# -eq 0 ]; then
+		printf '%s\n' "" || return 1
+		return 0
+	fi
+	_poshli_str_trim_left_value=$1
+	_poshli_str_trim_left_value=${_poshli_str_trim_left_value#"${_poshli_str_trim_left_value%%[! 	]*}"}
+	printf '%s\n' "$_poshli_str_trim_left_value" || {
+		unset _poshli_str_trim_left_value
+		return 1
+	}
+	unset _poshli_str_trim_left_value
+}
+
+str_trim_right() {
+	if [ $# -eq 0 ]; then
+		printf '%s\n' "" || return 1
+		return 0
+	fi
+	_poshli_str_trim_right_value=$1
+	_poshli_str_trim_right_value=${_poshli_str_trim_right_value%"${_poshli_str_trim_right_value##*[! 	]}"}
+	printf '%s\n' "$_poshli_str_trim_right_value" || {
+		unset _poshli_str_trim_right_value
+		return 1
+	}
+	unset _poshli_str_trim_right_value
+}
+
 _poshli_str_case_map() {
 	if [ -z "${_POSHLI_CASE_LOADED+x}" ]; then
 		printf '%s\n' "poshli: str_$1: case mapping data not loaded (source src/case_data.sh)" >&2
@@ -3202,6 +3240,23 @@ time_parse_hhmm() {
 		[ "$_poshli_time_parse_hhmm_hh" -le 23 ] || exit 1
 		[ "$_poshli_time_parse_hhmm_mm" -le 59 ] || exit 1
 		printf '%s\n' "$((_poshli_time_parse_hhmm_hh * 3600 + _poshli_time_parse_hhmm_mm * 60))" || exit 1
+	)
+}
+
+time_parse_date() {
+	[ $# -ge 1 ] || return 2
+	(
+		case $1 in
+			[0123456789][0123456789][0123456789][0123456789]-[0123456789][0123456789]-[0123456789][0123456789]) ;;
+			*) exit 1 ;;
+		esac
+		_poshli_time_parse_date_year=${1%%-*}
+		_poshli_time_parse_date_rest=${1#*-}
+		_poshli_time_parse_date_month=${_poshli_time_parse_date_rest%%-*}
+		_poshli_time_parse_date_day=${_poshli_time_parse_date_rest#*-}
+		time_civil_to_day "$_poshli_time_parse_date_year" \
+			"$_poshli_time_parse_date_month" \
+			"$_poshli_time_parse_date_day"
 	)
 }
 

@@ -118,6 +118,34 @@ _time_check_bad 1 "time_parse_hhmm: empty" time_parse_hhmm ""
 _time_check_bad 2 "time_parse_hhmm: no argument" time_parse_hhmm
 
 # ------------------------------------------------------------------------------
+# time_parse_date
+# ------------------------------------------------------------------------------
+_time_check_ok -719162 "time_parse_date: 0001-01-01" time_parse_date 0001-01-01
+_time_check_ok -719103 "time_parse_date: 0001-03-01" time_parse_date 0001-03-01
+_time_check_ok 0 "time_parse_date: 1970-01-01" time_parse_date 1970-01-01
+_time_check_ok 11016 "time_parse_date: 2000-02-29" time_parse_date 2000-02-29
+_time_check_ok 20796 "time_parse_date: 2026-12-09" time_parse_date 2026-12-09
+_time_check_ok 2932896 "time_parse_date: 9999-12-31" time_parse_date 9999-12-31
+_time_check_ok 20796 "time_parse_date: extra arguments ignored" time_parse_date 2026-12-09 extra
+
+_time_check_bad 1 "time_parse_date: compact form" time_parse_date 20261209
+_time_check_bad 1 "time_parse_date: year 0000" time_parse_date 0000-01-01
+_time_check_bad 1 "time_parse_date: year 10000" time_parse_date 10000-01-01
+_time_check_bad 1 "time_parse_date: 2023-02-29" time_parse_date 2023-02-29
+_time_check_bad 1 "time_parse_date: 1900-02-29" time_parse_date 1900-02-29
+_time_check_bad 1 "time_parse_date: 2026-04-31" time_parse_date 2026-04-31
+_time_check_bad 1 "time_parse_date: month 13" time_parse_date 2026-13-01
+_time_check_bad 1 "time_parse_date: month 0" time_parse_date 2026-00-01
+_time_check_bad 1 "time_parse_date: day 0" time_parse_date 2026-01-00
+_time_check_bad 1 "time_parse_date: single-digit month" time_parse_date 2026-1-01
+_time_check_bad 1 "time_parse_date: single-digit day" time_parse_date 2026-01-1
+_time_check_bad 1 "time_parse_date: slashes" time_parse_date 2026/01/01
+_time_check_bad 1 "time_parse_date: trailing text" time_parse_date 2026-01-01x
+_time_check_bad 1 "time_parse_date: leading space" time_parse_date " 2026-01-01"
+_time_check_bad 1 "time_parse_date: empty" time_parse_date ""
+_time_check_bad 2 "time_parse_date: no argument" time_parse_date
+
+# ------------------------------------------------------------------------------
 # time_format_duration
 # ------------------------------------------------------------------------------
 _time_check_ok "00:00:00" "time_format_duration: 0" time_format_duration 0
@@ -211,6 +239,7 @@ _time_check_ok "9999-12-31" "time: largest day round trip" time_day_to_civil "$(
 	time_day_to_civil 20796 >/dev/null &&
 	time_weekday 20796 >/dev/null &&
 	time_parse_hhmm 12:34 >/dev/null &&
+	time_parse_date 2026-12-09 >/dev/null &&
 	time_format_duration 3661 >/dev/null
 )
 assert_true $? "time functions work under set -u"
@@ -218,7 +247,8 @@ assert_true $? "time functions work under set -u"
 ( LC_ALL=C; export LC_ALL
 	[ "$(time_civil_to_day 2026 12 9)" = 20796 ] &&
 	[ "$(time_day_to_civil 20796)" = "2026-12-09" ] &&
-	[ "$(time_weekday 20796)" = 3 ]
+	[ "$(time_weekday 20796)" = 3 ] &&
+	[ "$(time_parse_date 2026-12-09)" = 20796 ]
 )
 assert_true $? "time functions are locale-independent"
 
@@ -257,6 +287,13 @@ _time_wfail=0
 	exit $?
 ) || _time_wfail=$?
 _test_assert_write_failure "$_time_wfail" "time_parse_hhmm: write failure returns 1"
+
+_time_wfail=0
+( exec 1>&-
+	time_parse_date 2026-12-09 2>/dev/null
+	exit $?
+) || _time_wfail=$?
+_test_assert_write_failure "$_time_wfail" "time_parse_date: write failure returns 1"
 
 _time_wfail=0
 ( exec 1>&-

@@ -52,6 +52,52 @@ str_trim() {
 	unset _poshli_str_trim_value
 }
 
+str_trim_left() {
+#	Prints the argument with leading spaces and tabs removed.
+#
+#	Preserves trailing spaces, tabs and internal spacing. If no argument
+#	is given, treats it as an empty string. Returns 0 on success and 1
+#	on a write error.
+#
+#	Example of use:
+#	LEFT=$(str_trim_left "  hello  ")   # "hello  "
+#
+	if [ $# -eq 0 ]; then
+		printf '%s\n' "" || return 1
+		return 0
+	fi
+	_poshli_str_trim_left_value=$1
+	_poshli_str_trim_left_value=${_poshli_str_trim_left_value#"${_poshli_str_trim_left_value%%[! 	]*}"}
+	printf '%s\n' "$_poshli_str_trim_left_value" || {
+		unset _poshli_str_trim_left_value
+		return 1
+	}
+	unset _poshli_str_trim_left_value
+}
+
+str_trim_right() {
+#	Prints the argument with trailing spaces and tabs removed.
+#
+#	Preserves leading spaces, tabs and internal spacing. If no argument
+#	is given, treats it as an empty string. Returns 0 on success and 1
+#	on a write error.
+#
+#	Example of use:
+#	RIGHT=$(str_trim_right "  hello  ")   # "  hello"
+#
+	if [ $# -eq 0 ]; then
+		printf '%s\n' "" || return 1
+		return 0
+	fi
+	_poshli_str_trim_right_value=$1
+	_poshli_str_trim_right_value=${_poshli_str_trim_right_value%"${_poshli_str_trim_right_value##*[! 	]}"}
+	printf '%s\n' "$_poshli_str_trim_right_value" || {
+		unset _poshli_str_trim_right_value
+		return 1
+	}
+	unset _poshli_str_trim_right_value
+}
+
 _poshli_str_case_map() {
 #	Prints the second argument converted to lower or upper case, as
 #	selected by the first argument.

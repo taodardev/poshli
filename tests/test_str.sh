@@ -96,6 +96,34 @@ _str_trim_multiline=$(printf '  a  \n  b  ')
 res=$(str_trim "$_str_trim_multiline")
 assert_eq "$(printf 'a  \n  b')" "$res" "str_trim: preserves internal spacing across newlines"
 
+# str_trim_left
+res=$(str_trim_left); assert_status 0 $? "str_trim_left without argument returns status 0"; assert_eq "" "$res" "str_trim_left without argument prints empty string"
+res=$(str_trim_left "hola"); assert_eq "hola" "$res" "str_trim_left: no spaces"
+res=$(str_trim_left "  hola  "); assert_eq "hola  " "$res" "str_trim_left: removes leading spaces and keeps trailing spaces"
+res=$(str_trim_left "	 hola	"); assert_eq "hola	" "$res" "str_trim_left: removes mixed leading spaces and tabs"
+res=$(str_trim_left "hola  "); assert_eq "hola  " "$res" "str_trim_left: trailing spaces preserved"
+res=$(str_trim_left "  hola   mundo  "); assert_eq "hola   mundo  " "$res" "str_trim_left: preserves interior spacing"
+res=$(str_trim_left "     "); assert_eq "" "$res" "str_trim_left: only spaces"
+res=$(str_trim_left "		"); assert_eq "" "$res" "str_trim_left: only tabs"
+res=$(str_trim_left ""); assert_eq "" "$res" "str_trim_left: empty string"
+res=$(str_trim_left "  -n  "); assert_eq "-n  " "$res" "str_trim_left: leading hyphen"
+res=$(str_trim_left "$_str_trim_multiline")
+assert_eq "$(printf 'a  \n  b  ')" "$res" "str_trim_left: preserves internal spacing across newlines"
+
+# str_trim_right
+res=$(str_trim_right); assert_status 0 $? "str_trim_right without argument returns status 0"; assert_eq "" "$res" "str_trim_right without argument prints empty string"
+res=$(str_trim_right "hola"); assert_eq "hola" "$res" "str_trim_right: no spaces"
+res=$(str_trim_right "  hola  "); assert_eq "  hola" "$res" "str_trim_right: removes trailing spaces and keeps leading spaces"
+res=$(str_trim_right "	 hola	"); assert_eq "	 hola" "$res" "str_trim_right: removes mixed trailing spaces and tabs"
+res=$(str_trim_right "  hola"); assert_eq "  hola" "$res" "str_trim_right: leading spaces preserved"
+res=$(str_trim_right "  hola   mundo  "); assert_eq "  hola   mundo" "$res" "str_trim_right: preserves interior spacing"
+res=$(str_trim_right "     "); assert_eq "" "$res" "str_trim_right: only spaces"
+res=$(str_trim_right "		"); assert_eq "" "$res" "str_trim_right: only tabs"
+res=$(str_trim_right ""); assert_eq "" "$res" "str_trim_right: empty string"
+res=$(str_trim_right "  -n  "); assert_eq "  -n" "$res" "str_trim_right: leading hyphen"
+res=$(str_trim_right "$_str_trim_multiline")
+assert_eq "$(printf '  a  \n  b')" "$res" "str_trim_right: preserves internal spacing across newlines"
+
 # str_lower
 res=$(str_lower "HELLO"); assert_eq "hello" "$res" "str_lower: all uppercase"
 res=$(str_lower "Hello World"); assert_eq "hello world" "$res" "str_lower: mixed case"
@@ -621,6 +649,22 @@ _test_assert_write_failure "$_str_wfail" "str_trim: write failure returns 1 and 
 
 _str_wfail=0
 ( exec 1>&-
+	str_trim_left "  a  " 2>/dev/null
+	_st=$?
+	[ -z "${_poshli_str_trim_left_value+x}" ] || _st=9
+	exit "$_st" ) || _str_wfail=$?
+_test_assert_write_failure "$_str_wfail" "str_trim_left: write failure returns 1 and cleans temporaries"
+
+_str_wfail=0
+( exec 1>&-
+	str_trim_right "  a  " 2>/dev/null
+	_st=$?
+	[ -z "${_poshli_str_trim_right_value+x}" ] || _st=9
+	exit "$_st" ) || _str_wfail=$?
+_test_assert_write_failure "$_str_wfail" "str_trim_right: write failure returns 1 and cleans temporaries"
+
+_str_wfail=0
+( exec 1>&-
 	str_lower A 2>/dev/null
 	_st=$?
 	[ -z "${_poshli_str_case_map_table+x}${_poshli_str_case_map_out+x}${_poshli_str_case_map_od+x}${_poshli_str_case_map_status+x}" ] || _st=9
@@ -697,6 +741,16 @@ _str_wfail=0
 _test_assert_write_failure "$_str_wfail" "str_quote: no-argument write failure returns 1"
 
 # Successful calls clean their temporaries.
+(
+	str_trim_left " a " >/dev/null &&
+		[ -z "${_poshli_str_trim_left_value+x}" ]
+)
+assert_true $? "str_trim_left: success cleans temporaries"
+(
+	str_trim_right " a " >/dev/null &&
+		[ -z "${_poshli_str_trim_right_value+x}" ]
+)
+assert_true $? "str_trim_right: success cleans temporaries"
 (
 	str_repeat ab 3 >/dev/null &&
 		[ -z "${_poshli_str_repeat_count+x}${_poshli_str_repeat_chunk+x}${_poshli_str_repeat_out+x}" ]

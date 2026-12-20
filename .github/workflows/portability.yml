@@ -24,7 +24,9 @@ jobs:
     runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install GNU Make
         run: brew install make
@@ -40,10 +42,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Run tests in FreeBSD VM
-        uses: vmactions/freebsd-vm@v1.6.1
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         with:
           release: "14.5"
           prepare: |
@@ -66,9 +70,11 @@ jobs:
         shell: pwsh
         run: git config --global core.autocrlf input
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
-      - uses: msys2/setup-msys2@v2.35.0
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with:
           msystem: MSYS
           update: true
@@ -88,7 +94,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Install test tools
         run: |
@@ -99,8 +107,11 @@ jobs:
         run: |
           SC_VERSION=0.9.0
           SC_FILE=shellcheck-v${SC_VERSION}.linux.x86_64.tar.xz
+          SC_SHA256=700324c6dd0ebea0117591c6cc9d7350d9c7c5c287acbad7630fa17b1d4d9e2f
           tmpdir=$(mktemp -d)
+          trap 'rm -rf "$tmpdir"' EXIT
           curl -fsSL "https://github.com/koalaman/shellcheck/releases/download/v${SC_VERSION}/${SC_FILE}" -o "$tmpdir/$SC_FILE"
+          printf '%s  %s\n' "$SC_SHA256" "$tmpdir/$SC_FILE" | sha256sum -c -
           tar -xJf "$tmpdir/$SC_FILE" -C "$tmpdir"
           echo "$tmpdir/shellcheck-v${SC_VERSION}" >> "$GITHUB_PATH"
           shellcheck --version | head -n1

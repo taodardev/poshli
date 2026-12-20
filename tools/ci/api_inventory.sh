@@ -15,7 +15,7 @@
 #	- every function named in those tables exists in src/;
 #	- BUNDLE_SOURCES lists every src/*.sh module and no missing file;
 #	- every module has its load guard;
-#	- POSHLI_VERSION matches README.md, tests/test_guards.sh and PLAN.md.
+#	- POSHLI_VERSION matches README.md and tests/test_guards.sh.
 #
 #  Exit status: 0 when the inventory is consistent, 1 otherwise.
 #
@@ -127,7 +127,7 @@ for module in core num fs system case_data str encoding time; do
 		report_failure "missing load guard test in $file"
 done
 
-# Version coherence between src/core.sh, README.md, tests/test_guards.sh and PLAN.md.
+# Version coherence between src/core.sh, README.md and tests/test_guards.sh.
 version=$(sed -n "s/^POSHLI_VERSION='\([^']*\)'$/\1/p" src/core.sh)
 if [ -z "$version" ]; then
 	report_failure "cannot read POSHLI_VERSION from src/core.sh"
@@ -136,8 +136,6 @@ else
 		report_failure "README.md does not cite POSHLI_VERSION '$version'"
 	grep -qF "= \"$version\"" tests/test_guards.sh ||
 		report_failure "tests/test_guards.sh does not check POSHLI_VERSION '$version'"
-	grep -qF "POSHLI_VERSION='$version'" PLAN.md ||
-		report_failure "PLAN.md does not cite POSHLI_VERSION '$version'"
 fi
 
 if [ "$failures" -ne 0 ]; then

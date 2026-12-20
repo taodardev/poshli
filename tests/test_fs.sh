@@ -28,17 +28,19 @@ fs_is_exec; assert_status 1 $? "fs_is_exec requires argument (status 1)"
 fs_is_empty_file; assert_status 1 $? "fs_is_empty_file requires argument (status 1)"
 fs_is_plain_text; assert_status 2 $? "fs_is_plain_text requires argument (status 2)"
 
-# Setup temporary test fixtures. Use a private directory under /tmp and make
-# sure it does not already exist (no mktemp on POSIX, so we loop on a PID-based
-# name if a collision is found).
+# Setup temporary test fixtures. Use a private directory under /tmp created
+# atomically with mkdir (no mktemp on POSIX); retry with a suffix on collision.
 TMP_FIXTURE_DIR="/tmp/poshli_test_fs_$$"
-while [ -e "$TMP_FIXTURE_DIR" ]; do
-	TMP_FIXTURE_DIR="${TMP_FIXTURE_DIR}_x"
+_tmp_n=0
+while ! mkdir "$TMP_FIXTURE_DIR" 2>/dev/null; do
+	_tmp_n=$((_tmp_n + 1))
+	if [ "$_tmp_n" -ge 100 ]; then
+		printf 'poshli test_fs: cannot create fixture directory\n' >&2
+		exit 1
+	fi
+	TMP_FIXTURE_DIR="/tmp/poshli_test_fs_$$.$_tmp_n"
 done
-mkdir -p "$TMP_FIXTURE_DIR" || {
-	printf 'poshli test_fs: cannot create fixture directory %s\n' "$TMP_FIXTURE_DIR" >&2
-	exit 1
-}
+unset _tmp_n
 trap 'rm -rf "$TMP_FIXTURE_DIR"; _test_cleanup_shims' 0 INT TERM HUP
 
 REG_FILE="$TMP_FIXTURE_DIR/regular.txt"
@@ -284,6 +286,15 @@ assert_true $? "fs_is_plain_text: successful od with no output on a non-empty fi
 	[ "$_st" -eq 0 ] && [ -z "$_out" ] && [ -z "$_err" ]
 )
 assert_true $? "fs_is_plain_text: successful od with no output on an empty file is plain text"
+
+(
+	_test_shim_od nonnumeric
+	_out=$(fs_is_plain_text "$REG_FILE" 2>/dev/null)
+	_st=$?
+	_err=$(fs_is_plain_text "$REG_FILE" 2>&1 >/dev/null)
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_plain_text: could not validate content" ]
+)
+assert_true $? "fs_is_plain_text: od with non-numeric output fails validation with diagnostic"
 
 (
 	_fs_shim_env fail

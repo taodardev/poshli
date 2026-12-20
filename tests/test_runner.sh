@@ -11,6 +11,25 @@ TESTS_TOTAL=0
 TESTS_PASSED=0
 TESTS_FAILED=0
 
+# All test temporaries live under a private directory created atomically with
+# restrictive permissions, so a shared /tmp cannot race or read them.
+umask 077
+_test_tmp_root="${TMPDIR:-/tmp}/poshli_test.$$"
+_test_tmp_n=0
+while ! mkdir "$_test_tmp_root" 2>/dev/null; do
+	_test_tmp_n=$((_test_tmp_n + 1))
+	[ "$_test_tmp_n" -lt 100 ] || {
+		printf 'poshli test_runner: cannot create private temporary directory\n' >&2
+		exit 1
+	}
+	_test_tmp_root="${TMPDIR:-/tmp}/poshli_test.$$.$_test_tmp_n"
+done
+unset _test_tmp_n
+
+_test_tmp_file() {
+	printf '%s/%s\n' "$_test_tmp_root" "$1"
+}
+
 assert_eq() {
 	_a_expected="$1"
 	_a_actual="$2"
@@ -77,8 +96,7 @@ assert_false() {
 _test_shim_awk() {
 	POSHLI_TEST_AWK_MODE="$1"
 	export POSHLI_TEST_AWK_MODE
-	_test_shim_dir="${TMPDIR:-/tmp}/poshli_shim_awk_$$"
-	rm -rf "$_test_shim_dir" 2>/dev/null
+	_test_shim_dir="$_test_tmp_root/awk"
 	if mkdir -p "$_test_shim_dir" 2>/dev/null &&
 		ln -sf "$TEST_DIR/shims/awk" "$_test_shim_dir/awk" 2>/dev/null; then
 		PATH="$_test_shim_dir:$PATH"
@@ -118,8 +136,7 @@ _test_shim_awk() {
 _test_shim_od() {
 	POSHLI_TEST_OD_MODE="$1"
 	export POSHLI_TEST_OD_MODE
-	_test_shim_dir="${TMPDIR:-/tmp}/poshli_shim_od_$$"
-	rm -rf "$_test_shim_dir" 2>/dev/null
+	_test_shim_dir="$_test_tmp_root/od"
 	if mkdir -p "$_test_shim_dir" 2>/dev/null &&
 		ln -sf "$TEST_DIR/shims/od" "$_test_shim_dir/od" 2>/dev/null; then
 		PATH="$_test_shim_dir:$PATH"
@@ -164,8 +181,7 @@ _test_shim_od() {
 _test_shim_wc() {
 	POSHLI_TEST_WC_MODE="$1"
 	export POSHLI_TEST_WC_MODE
-	_test_shim_dir="${TMPDIR:-/tmp}/poshli_shim_wc_$$"
-	rm -rf "$_test_shim_dir" 2>/dev/null
+	_test_shim_dir="$_test_tmp_root/wc"
 	if mkdir -p "$_test_shim_dir" 2>/dev/null &&
 		ln -sf "$TEST_DIR/shims/wc" "$_test_shim_dir/wc" 2>/dev/null; then
 		PATH="$_test_shim_dir:$PATH"
@@ -188,6 +204,7 @@ _test_shim_wc() {
 		case ${POSHLI_TEST_WC_MODE:-} in
 		missing) return 127 ;;
 		wrong) printf '%s\n' '3'; return 0 ;;
+		garbage) printf '%s\n' 'abc'; return 0 ;;
 		*) return 1 ;;
 		esac
 	}
@@ -200,8 +217,7 @@ _test_shim_wc() {
 _test_shim_ls() {
 	POSHLI_TEST_LS_MODE="$1"
 	export POSHLI_TEST_LS_MODE
-	_test_shim_dir="${TMPDIR:-/tmp}/poshli_shim_ls_$$"
-	rm -rf "$_test_shim_dir" 2>/dev/null
+	_test_shim_dir="$_test_tmp_root/ls"
 	if mkdir -p "$_test_shim_dir" 2>/dev/null &&
 		ln -sf "$TEST_DIR/shims/ls" "$_test_shim_dir/ls" 2>/dev/null; then
 		PATH="$_test_shim_dir:$PATH"
@@ -225,8 +241,7 @@ _test_shim_ls() {
 _test_shim_id() {
 	POSHLI_TEST_ID_MODE="$1"
 	export POSHLI_TEST_ID_MODE
-	_test_shim_dir="${TMPDIR:-/tmp}/poshli_shim_id_$$"
-	rm -rf "$_test_shim_dir" 2>/dev/null
+	_test_shim_dir="$_test_tmp_root/id"
 	if mkdir -p "$_test_shim_dir" 2>/dev/null &&
 		ln -sf "$TEST_DIR/shims/id" "$_test_shim_dir/id" 2>/dev/null; then
 		PATH="$_test_shim_dir:$PATH"
@@ -244,7 +259,9 @@ _test_shim_id() {
 }
 
 _test_cleanup_shims() {
-	rm -rf "${TMPDIR:-/tmp}/poshli_shim_awk_$$" "${TMPDIR:-/tmp}/poshli_shim_od_$$" "${TMPDIR:-/tmp}/poshli_shim_wc_$$" "${TMPDIR:-/tmp}/poshli_shim_ls_$$" "${TMPDIR:-/tmp}/poshli_shim_id_$$"
+	if [ -n "${_test_tmp_root:-}" ]; then
+		rm -rf "$_test_tmp_root"
+	fi
 }
 
 trap '_test_cleanup_shims' 0 INT TERM HUP

@@ -21,8 +21,20 @@ fi
 
 _label=$1
 shift
-_log=${TMPDIR:-/tmp}/poshli_portability_run.$$.log
-trap 'rm -f "$_log"' 0 1 2 3 15
+umask 077
+_log_dir=${TMPDIR:-/tmp}/poshli_portability_run.$$
+_try=0
+while ! mkdir "$_log_dir" 2>/dev/null; do
+	_try=$((_try + 1))
+	[ "$_try" -lt 100 ] || {
+		printf 'portability_run: cannot create private temporary directory\n' >&2
+		exit 1
+	}
+	_log_dir="${TMPDIR:-/tmp}/poshli_portability_run.$$.$_try"
+done
+unset _try
+_log="$_log_dir/run.log"
+trap 'rm -rf "$_log_dir"' 0 1 2 3 15
 
 # The command's output is captured so the summary line can be checked
 # without relying on pipefail (a POSIX pipeline reports only the last

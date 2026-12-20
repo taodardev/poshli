@@ -110,7 +110,9 @@ fs_is_plain_text() {
 #
 	[ $# -ge 1 ] || return 2
 	#	Regular and readable; -f also keeps od away from FIFOs and
-	#	devices, where it could block forever.
+	#	devices, where it could block forever. There is a TOCTOU window
+	#	between these tests and od opening the path: callers that need
+	#	atomicity must keep the file in a protected directory.
 	if [ ! -f "$1" ] || [ ! -r "$1" ]; then
 		printf 'poshli: fs_is_plain_text: could not read file\n' >&2
 		return 1
@@ -147,6 +149,7 @@ fs_is_plain_text() {
 	_poshli_fs_is_plain_text_result=$(printf '%s\n' "$_poshli_fs_is_plain_text_raw" | LC_ALL=C awk '
 		BEGIN {
 			ok = 1
+			bad = 0
 			need = 0
 			n = 0
 			nlo = 128
@@ -155,6 +158,11 @@ fs_is_plain_text() {
 		{
 			for (i = 1; i <= NF; i++) {
 				if (!ok) continue
+				if ($i !~ /^[0-9]+$/ || $i + 0 > 255) {
+					bad = 1
+					ok = 0
+					exit
+				}
 				b = $i + 0
 				n++
 				if (need > 0) {
@@ -188,6 +196,8 @@ fs_is_plain_text() {
 			}
 		}
 		END {
+			if (bad)
+				exit 1
 			# an incomplete sequence at the 4096-byte window
 			# edge is tolerated: it may continue beyond it
 			if (ok && (need == 0 || n == 4096)) print "VALID"

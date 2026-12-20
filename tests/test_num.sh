@@ -523,7 +523,7 @@ assert_true $? "num_to_decimal: awk failure uses the tool diagnostic"
 # return 1 with every temporary removed and a diagnostic on stderr.
 if _test_write_fail_probe; then
 	_dec_wfail=0
-	_dec_err_file="${TMPDIR:-/tmp}/poshli_test_num_err_$$"
+	_dec_err_file=$(_test_tmp_file num_err)
 	( exec 1>&-
 		num_to_decimal "0xFF" 2>"$_dec_err_file"
 		_st=$?

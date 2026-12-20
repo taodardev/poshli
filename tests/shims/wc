@@ -20,5 +20,6 @@ fi
 case ${POSHLI_TEST_WC_MODE:-} in
 	missing) exit 127 ;;
 	wrong) printf '%s\n' '3'; exit 0 ;;
+	garbage) printf '%s\n' 'abc'; exit 0 ;;
 	*) exit 1 ;;
 esac

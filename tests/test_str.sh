@@ -399,6 +399,17 @@ res=$(str_repeat "ab" 100001 2>/dev/null); assert_status 1 $? "str_repeat: count
 res=$(str_repeat "ab" 999999 2>/dev/null); assert_status 1 $? "str_repeat: six-digit count above limit returns 1"
 err=$(str_repeat "ab" 100001 2>&1 >/dev/null); assert_eq "poshli: str_repeat: count out of range (0..100000)" "$err" "str_repeat: out-of-range diagnostic"
 unset err
+_str_rep_long=$(printf '%065d' 0)
+res=$(str_repeat "ab" "$_str_rep_long" 2>/dev/null)
+assert_status 1 $? "str_repeat: 65-character count returns 1"
+assert_eq "" "$res" "str_repeat: 65-character count prints nothing"
+err=$(str_repeat "ab" "$_str_rep_long" 2>&1 >/dev/null)
+assert_eq "poshli: str_repeat: count too long" "$err" "str_repeat: count-too-long diagnostic"
+_str_rep_ok=$(printf '%064d' 0)
+res=$(str_repeat "ab" "$_str_rep_ok")
+assert_status 0 $? "str_repeat: 64-character zero count is accepted"
+assert_eq "" "$res" "str_repeat: 64-character zero count prints an empty line"
+unset _str_rep_long _str_rep_ok err
 
 # str_join
 res=$(str_join "," "a" "b" "c"); assert_eq "a,b,c" "$res" "str_join: comma"
@@ -429,8 +440,8 @@ _str_quote_roundtrip() {
 	_str_quote_rt_input=$1
 	_str_quote_rt_rc=0
 	_str_quote_rt_quoted=$(str_quote "$_str_quote_rt_input") || _str_quote_rt_rc=1
-	_str_quote_rt_script="${TMPDIR:-/tmp}/poshli_str_quote_$$.sh"
-	_str_quote_rt_out="${TMPDIR:-/tmp}/poshli_str_quote_$$.out"
+	_str_quote_rt_script=$(_test_tmp_file "str_quote_$$.sh")
+	_str_quote_rt_out=$(_test_tmp_file "str_quote_$$.out")
 	if [ "$_str_quote_rt_rc" -eq 0 ]; then
 		# shellcheck disable=SC2016  # generated script: $# and $1 must stay literal
 		if printf 'set -- %s\n[ "$#" -eq 1 ] || exit 1\nprintf "%%s" "$1"\n' "$_str_quote_rt_quoted" > "$_str_quote_rt_script" &&
@@ -462,7 +473,7 @@ _str_quote_rt_multi="a'b'c"
 # so a script file cannot carry a literal CR inside a quoted word. Probe once
 # so the CR round-trip is a documented skip there; the quoted bytes themselves
 # are still checked directly below.
-_str_quote_cr_probe_script="${TMPDIR:-/tmp}/poshli_str_cr_probe_$$.sh"
+_str_quote_cr_probe_script=$(_test_tmp_file "str_cr_probe_$$.sh")
 _str_quote_cr_probe_in=$(printf 'a\rb')
 _str_quote_cr_probe_expected=$(printf '%s' "$_str_quote_cr_probe_in" | LC_ALL=C od -A n -v -t u1)
 printf "set -- '%s'\nprintf '%%s' \"\$1\"\n" "$_str_quote_cr_probe_in" > "$_str_quote_cr_probe_script"
@@ -552,6 +563,48 @@ assert_true $? "str_len_bytes fails closed when wc is unavailable"
 )
 assert_true $? "str_len_bytes prints nothing when wc is unavailable"
 
+# A tool that reports success but emits malformed output must also fail closed:
+# non-numeric od fields must not be coerced to a byte value, and a non-numeric
+# wc result must not be printed as a byte count.
+(
+	_test_shim_od nonnumeric
+	_out=$(str_len "hello" 2>/dev/null)
+	_st=$?
+	_err=$(str_len "hello" 2>&1 >/dev/null)
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: str_len: could not count code points" ] &&
+		[ -z "${_poshli_str_len_od+x}${_poshli_str_len_out+x}" ]
+)
+assert_true $? "str_len: od with non-numeric output fails closed"
+
+(
+	_test_shim_od nonnumeric
+	_out=$(str_lower "AB" 2>/dev/null)
+	_st=$?
+	_err=$(str_lower "AB" 2>&1 >/dev/null)
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: str_lower: could not read input bytes" ] &&
+		[ -z "${_poshli_str_case_map_table+x}${_poshli_str_case_map_out+x}${_poshli_str_case_map_od+x}${_poshli_str_case_map_status+x}" ]
+)
+assert_true $? "str_lower: od with non-numeric output fails closed"
+
+(
+	_test_shim_od nonnumeric
+	_out=$(str_upper "ab" 2>/dev/null)
+	_st=$?
+	_err=$(str_upper "ab" 2>&1 >/dev/null)
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: str_upper: could not read input bytes" ]
+)
+assert_true $? "str_upper: od with non-numeric output fails closed"
+
+(
+	_test_shim_wc garbage
+	_out=$(str_len_bytes "hello" 2>/dev/null)
+	_st=$?
+	_err=$(str_len_bytes "hello" 2>&1 >/dev/null)
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: str_len_bytes: could not normalize byte count" ] &&
+		[ -z "${_poshli_str_len_bytes_count+x}${_poshli_str_len_bytes_result+x}" ]
+)
+assert_true $? "str_len_bytes: non-numeric wc output fails closed"
+
 # A1: failures while writing the final result to stdout must not be hidden by
 # the cleanup unset. stdout is closed at the start of each subshell; the
 # status and cleanup are checked in that subshell and the observed status is
@@ -570,7 +623,7 @@ _str_wfail=0
 ( exec 1>&-
 	str_lower A 2>/dev/null
 	_st=$?
-	[ -z "${_poshli_str_case_map_table+x}${_poshli_str_case_map_out+x}${_poshli_str_case_map_od+x}" ] || _st=9
+	[ -z "${_poshli_str_case_map_table+x}${_poshli_str_case_map_out+x}${_poshli_str_case_map_od+x}${_poshli_str_case_map_status+x}" ] || _st=9
 	exit "$_st" ) || _str_wfail=$?
 _test_assert_write_failure "$_str_wfail" "str_lower: write failure returns 1 and cleans temporaries"
 

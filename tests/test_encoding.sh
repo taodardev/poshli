@@ -32,7 +32,7 @@ encoding_base64_decode; assert_status 2 $? "encoding_base64_decode requires argu
 
 # The POSIX implementation must never invoke an external base64 utility:
 # a base64() shim would record every call in a marker file and fail.
-_b64_marker="${TMPDIR:-/tmp}/poshli_b64_probe_$$"
+_b64_marker=$(_test_tmp_file b64_probe)
 rm -f "$_b64_marker"
 
 (
@@ -160,8 +160,8 @@ unset _m200 _exp _i
 # "command od". Two conditions per scenario: return status exactly 1 and not
 # a single byte on stdout. These simulations need no external base64 utility:
 # a base64() shim records every call in a marker file that must never appear.
-_poshli_b64_scen_out="${TMPDIR:-/tmp}/poshli_b64_scen_out.$$"
-_poshli_b64_scen_marker="${TMPDIR:-/tmp}/poshli_b64_scen_probe.$$"
+_poshli_b64_scen_out=$(_test_tmp_file b64_scen_out)
+_poshli_b64_scen_marker=$(_test_tmp_file b64_scen_probe)
 rm -f "$_poshli_b64_scen_out" "$_poshli_b64_scen_marker"
 # shellcheck disable=SC2317  # shim is invoked indirectly
 base64() { printf x >> "$_poshli_b64_scen_marker"; return 1; }
@@ -420,7 +420,10 @@ ZGVm" \
 	"AA==AAAA" \
 	"AAAA=AAA" \
 	"AAAA====" \
-	"SGVsbG8=SGVs"
+	"SGVsbG8=SGVs" \
+	"AAAA%AAA" \
+	"JQ%=" \
+	"%%=="
 do
 	_poshli_b64_out=$(encoding_base64_decode "$_poshli_b64_bad" 2>/dev/null)
 	_poshli_b64_status=$?

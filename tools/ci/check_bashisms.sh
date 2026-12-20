@@ -39,9 +39,19 @@ if ! command -v checkbashisms >/dev/null 2>&1; then
 	exit 0
 fi
 
+umask 077
 tmpdir=${TMPDIR:-/tmp}/poshli-checkbashisms.$$
+_try=0
+while ! mkdir "$tmpdir" 2>/dev/null; do
+	_try=$((_try + 1))
+	[ "$_try" -lt 100 ] || {
+		printf 'check_bashisms: cannot create private temporary directory\n' >&2
+		exit 1
+	}
+	tmpdir="${TMPDIR:-/tmp}/poshli-checkbashisms.$$.$_try"
+done
+unset _try
 trap 'rm -rf "$tmpdir"' 0 1 2 3 15
-mkdir "$tmpdir" || exit 1
 
 # checkbashisms writes its findings to standard error, so both streams are
 # captured together; the exit status, not the stream, distinguishes a finding
@@ -79,7 +89,7 @@ awk '
 			body == "\t\tprintf '"'"'%s\\n'"'"' \"poshli: str_$1: case mapping data not loaded (source src/case_data.sh)\" >&2")
 			return 1
 		if (header ~ /^possible bashism in tests\/run_all\.sh line [0-9]+ \(trap with signal numbers\):$/ &&
-			body == "trap '"'"'rm -f \"$SUITE_LOG\"'"'"' 0 1 2 3 14 15")
+			body == "trap '"'"'rm -rf \"$SUITE_DIR\"'"'"' 0 1 2 3 14 15")
 			return 1
 		return 0
 	}

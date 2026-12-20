@@ -44,15 +44,19 @@ _system_err=$(system_has_command "no_such_command_poshli_$$" 2>&1 >/dev/null)
 assert_eq "" "$_system_err" "system_has_command missing command writes no stderr"
 unset _system_out _system_st _system_err
 
-# Fixtures. No mktemp is used by the library or by this suite.
+# Fixtures. No mktemp is used by the library or by this suite; the directory
+# is created atomically with mkdir and restrictive permissions.
 TMP_FIXTURE_DIR="/tmp/poshli_test_system_$$"
-while [ -e "$TMP_FIXTURE_DIR" ]; do
-	TMP_FIXTURE_DIR="${TMP_FIXTURE_DIR}_x"
+_tmp_n=0
+while ! mkdir "$TMP_FIXTURE_DIR" 2>/dev/null; do
+	_tmp_n=$((_tmp_n + 1))
+	if [ "$_tmp_n" -ge 100 ]; then
+		printf 'poshli test_system: cannot create fixture directory\n' >&2
+		exit 1
+	fi
+	TMP_FIXTURE_DIR="/tmp/poshli_test_system_$$.$_tmp_n"
 done
-mkdir -p "$TMP_FIXTURE_DIR" || {
-	printf 'poshli test_system: cannot create fixture directory %s\n' "$TMP_FIXTURE_DIR" >&2
-	exit 1
-}
+unset _tmp_n
 trap 'rm -rf "$TMP_FIXTURE_DIR"; _test_cleanup_shims' 0 INT TERM HUP
 
 ID_SHIM_DIR="$TMP_FIXTURE_DIR/id-shim"

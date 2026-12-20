@@ -28,9 +28,19 @@ repo_root=$(
 ) || exit 1
 cd "$repo_root" || exit 1
 
+umask 077
 tmpdir=${TMPDIR:-/tmp}/poshli-api-inventory.$$
+_try=0
+while ! mkdir "$tmpdir" 2>/dev/null; do
+	_try=$((_try + 1))
+	[ "$_try" -lt 100 ] || {
+		printf 'api_inventory: cannot create private temporary directory\n' >&2
+		exit 1
+	}
+	tmpdir="${TMPDIR:-/tmp}/poshli-api-inventory.$$.$_try"
+done
+unset _try
 trap 'rm -rf "$tmpdir"' 0 1 2 3 15
-mkdir "$tmpdir" || exit 1
 
 failures=0
 report_failure() {

@@ -39,9 +39,19 @@ if [ "${1:-}" = "--update" ]; then
 	update=1
 fi
 
+umask 077
 tmpdir=${TMPDIR:-/tmp}/poshli-shellcheck.$$
+_try=0
+while ! mkdir "$tmpdir" 2>/dev/null; do
+	_try=$((_try + 1))
+	[ "$_try" -lt 100 ] || {
+		printf 'shellcheck.sh: cannot create private temporary directory\n' >&2
+		exit 1
+	}
+	tmpdir="${TMPDIR:-/tmp}/poshli-shellcheck.$$.$_try"
+done
+unset _try
 trap 'rm -rf "$tmpdir"' 0 1 2 15
-mkdir "$tmpdir" || exit 1
 
 raw=$tmpdir/raw
 sorted=$tmpdir/sorted

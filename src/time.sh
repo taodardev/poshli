@@ -23,12 +23,12 @@ _poshli_time_is_integer() {
 		''|+|-) return 1 ;;
 		[+-]*)
 			case ${1#?} in
-				''|*[!0-9]*) return 1 ;;
+				''|*[!0123456789]*) return 1 ;;
 			esac
 			;;
 		*)
 			case $1 in
-				*[!0-9]*) return 1 ;;
+				*[!0123456789]*) return 1 ;;
 			esac
 			;;
 	esac
@@ -258,7 +258,7 @@ time_parse_hhmm() {
 	[ $# -ge 1 ] || return 2
 	(
 		case $1 in
-			[0-9][0-9]:[0-9][0-9]) ;;
+			[0123456789][0123456789]:[0123456789][0123456789]) ;;
 			*) exit 1 ;;
 		esac
 		_poshli_time_parse_hhmm_hh=${1%:*}

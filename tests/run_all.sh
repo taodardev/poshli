@@ -16,9 +16,22 @@ export POSHLI_TEST_SHELL="$SH_CMD"
 # shell that exits on an unexpected condition) must be reported as a hard
 # failure with an explicit diagnostic, never look like a skip or a clean run.
 # Capturing costs nothing at this suite size and keeps the check portable
-# (POSIX pipelines report only the last command's status).
-SUITE_LOG="${TMPDIR:-/tmp}/poshli_suite_$$.log"
-trap 'rm -f "$SUITE_LOG"' 0 1 2 3 14 15
+# (POSIX pipelines report only the last command's status). The capture lives
+# in a private directory created atomically with restrictive permissions.
+umask 077
+SUITE_DIR="${TMPDIR:-/tmp}/poshli_suite.$$"
+_try=0
+while ! mkdir "$SUITE_DIR" 2>/dev/null; do
+	_try=$((_try + 1))
+	[ "$_try" -lt 100 ] || {
+		printf 'poshli run_all: cannot create private suite directory\n' >&2
+		exit 1
+	}
+	SUITE_DIR="${TMPDIR:-/tmp}/poshli_suite.$$.$_try"
+done
+unset _try
+SUITE_LOG="$SUITE_DIR/suite.log"
+trap 'rm -rf "$SUITE_DIR"' 0 1 2 3 14 15
 
 run_suite() {
 	_suite_file="$1"

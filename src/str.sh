@@ -140,6 +140,7 @@ _poshli_str_case_map() {
 					oct[i] = "\\0" sprintf("%d%d%d", int(i / 64), int(i / 8) % 8, i % 8)
 				phase = 0
 				ok = 1
+				bad = 0
 				need = 0
 				nbuf = 0
 			}
@@ -180,6 +181,11 @@ _poshli_str_case_map() {
 				# linear; the slots are printed in order at END.
 				rec = ""
 				for (i = 1; i <= NF; i++) {
+					if ($i !~ /^[0-9]+$/ || $i + 0 > 255) {
+						bad = 1
+						ok = 0
+						exit
+					}
 					b = $i + 0
 					if (need > 0) {
 						# continuation byte; nlo/nhi exclude
@@ -209,6 +215,8 @@ _poshli_str_case_map() {
 				buf[nbuf] = rec
 			}
 			END {
+				if (bad)
+					exit 2
 				if (ok && need == 0) {
 					for (i = 1; i <= nbuf; i++)
 						printf "%s", buf[i]
@@ -216,11 +224,19 @@ _poshli_str_case_map() {
 					exit 1
 			}
 		'
-	) || {
+	)
+	_poshli_str_case_map_status=$?
+	if [ "$_poshli_str_case_map_status" -ne 0 ]; then
 		unset _poshli_str_case_map_table _poshli_str_case_map_out _poshli_str_case_map_od
-		printf '%s\n' "poshli: str_$1: input is not valid UTF-8" >&2
+		if [ "$_poshli_str_case_map_status" -eq 2 ]; then
+			printf '%s\n' "poshli: str_$1: could not read input bytes" >&2
+		else
+			printf '%s\n' "poshli: str_$1: input is not valid UTF-8" >&2
+		fi
+		unset _poshli_str_case_map_status
 		return 1
-	}
+	fi
+	unset _poshli_str_case_map_status
 	printf '%b\n' "$_poshli_str_case_map_out" || {
 		unset _poshli_str_case_map_table _poshli_str_case_map_out _poshli_str_case_map_od
 		return 1
@@ -337,11 +353,17 @@ str_len() {
 			n = 0
 			need = 0
 			ok = 1
+			bad = 0
 			lo = 128
 			hi = 191
 		}
 		{
 			for (i = 1; i <= NF; i++) {
+				if ($i !~ /^[0-9]+$/ || $i + 0 > 255) {
+					bad = 1
+					ok = 0
+					exit
+				}
 				b = $i + 0
 				if (need > 0) {
 					if (b < lo || b > hi) {
@@ -410,6 +432,8 @@ str_len() {
 			}
 		}
 		END {
+			if (bad)
+				exit 1
 			if (ok && need == 0)
 				print n
 			else
@@ -466,6 +490,13 @@ str_len_bytes() {
 		printf '%s\n' "poshli: str_len_bytes: could not normalize byte count" >&2
 		return 1
 	}
+	case $_poshli_str_len_bytes_result in
+	'' | *[!0123456789]*)
+		unset _poshli_str_len_bytes_count _poshli_str_len_bytes_result
+		printf '%s\n' "poshli: str_len_bytes: could not normalize byte count" >&2
+		return 1
+		;;
+	esac
 	printf '%s\n' "$_poshli_str_len_bytes_result" || {
 		unset _poshli_str_len_bytes_count _poshli_str_len_bytes_result
 		return 1
@@ -575,6 +606,10 @@ str_repeat() {
 	case "$2" in
 	'' | *[!0123456789]*) return 1 ;;
 	esac
+	if [ ${#2} -gt 64 ]; then
+		printf 'poshli: str_repeat: count too long\n' >&2
+		return 1
+	fi
 	_poshli_str_repeat_count=$2
 	_poshli_str_repeat_count=${_poshli_str_repeat_count#"${_poshli_str_repeat_count%%[!0]*}"}
 	[ -n "$_poshli_str_repeat_count" ] || _poshli_str_repeat_count=0

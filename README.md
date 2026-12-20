@@ -210,7 +210,7 @@ A public function is never removed or renamed without a MAJOR release. A depreca
 | Platforms | Linux (CI matrix), macOS (`macos-26-intel` CI, native utilities), FreeBSD 14.5 (CI VM), Windows with MSYS2 and Windows with Cygwin (POSIX compatibility layers, CI) |
 | Not supported | Native Windows (not a POSIX environment); WSL and other BSD variants are supported targets where the POSIX utilities behave portably, but they are not continuously tested |
 
-Some environments cannot represent a documented fixture (for example, MSYS2 does not expose full POSIX mode bits through `chmod`/`ls` and Cygwin does not enforce some negative `chmod` permissions; a shell that strips carriage returns from script input cannot round-trip a quoted CR in a script file). The test suite reports those cases as explicit, documented `[SKIP]` entries instead of weakening assertions; Linux, macOS and FreeBSD run the corresponding assertions in full, except for documented root and filesystem-specific cases.
+Some environments cannot represent a documented fixture (for example, MSYS2 does not expose full POSIX mode bits through `chmod`/`ls`, may not create POSIX symlinks with `ln -s`, and Cygwin does not enforce some negative `chmod` permissions; a shell that strips carriage returns from script input cannot round-trip a quoted CR in a script file). The test suite reports those cases as explicit, documented `[SKIP]` entries instead of weakening assertions; Linux, macOS and FreeBSD run the corresponding assertions in full, except for documented root and filesystem-specific cases.
 
 ---
 

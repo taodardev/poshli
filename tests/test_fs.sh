@@ -172,11 +172,23 @@ fs_is_nonempty_file "$SUB_DIR"; assert_false $? "fs_is_nonempty_file: directory 
 fs_is_nonempty_file "$NON_EXISTENT"; assert_false $? "fs_is_nonempty_file: non-existent path"
 
 # fs_is_symlink
-fs_is_symlink "$LINK_FILE"; assert_true $? "fs_is_symlink: symlink to regular file"
-fs_is_symlink "$BROKEN_LINK"; assert_true $? "fs_is_symlink: dangling symlink"
+# Some environments (notably MSYS2's default emulation) do not create POSIX
+# symlinks with ln -s. Probe the fixtures so the positive cases are documented
+# skips there instead of false failures.
+_fs_symlink_ok=0
+if [ -L "$LINK_FILE" ] && [ -L "$BROKEN_LINK" ]; then
+	_fs_symlink_ok=1
+fi
+if [ "$_fs_symlink_ok" -eq 1 ]; then
+	fs_is_symlink "$LINK_FILE"; assert_true $? "fs_is_symlink: symlink to regular file"
+	fs_is_symlink "$BROKEN_LINK"; assert_true $? "fs_is_symlink: dangling symlink"
+else
+	printf '  [SKIP] fs_is_symlink: symlink positive cases [filesystem does not represent POSIX symlinks]\n'
+fi
 fs_is_symlink "$REG_FILE"; assert_false $? "fs_is_symlink: regular file"
 fs_is_symlink "$SUB_DIR"; assert_false $? "fs_is_symlink: directory"
 fs_is_symlink "$NON_EXISTENT"; assert_false $? "fs_is_symlink: non-existent path"
+unset _fs_symlink_ok
 
 # fs_is_plain_text: must be plain text
 fs_is_plain_text "$REG_FILE"; assert_true $? "fs_is_plain_text: ASCII text file"

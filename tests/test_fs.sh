@@ -1,10 +1,10 @@
 #!/bin/sh
 #
-# POSHLI - Unit tests for fs.sh
+# Poshli - Unit tests for fs.sh
 #
 # SPDX-License-Identifier: LGPL-3.0-only
 # Copyright (C) Taodar
-# This file is part of POSHLI. See LICENSE for the full license text.
+# This file is part of Poshli. See LICENSE for the full license text.
 #
 
 TEST_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -37,7 +37,7 @@ _tmp_n=0
 while ! mkdir "$TMP_FIXTURE_DIR" 2>/dev/null; do
 	_tmp_n=$((_tmp_n + 1))
 	if [ "$_tmp_n" -ge 100 ]; then
-		printf 'poshli test_fs: cannot create fixture directory\n' >&2
+		printf 'Poshli test_fs: cannot create fixture directory\n' >&2
 		exit 1
 	fi
 	TMP_FIXTURE_DIR="/tmp/poshli_test_fs_$$.$_tmp_n"
@@ -244,7 +244,7 @@ for _plain_bad in "$SUB_DIR" "$FIFO_FILE" "$BROKEN_LINK" "$NON_EXISTENT"; do
 	_st=$?
 	_err=$(fs_is_plain_text "$_plain_bad" 2>&1 >/dev/null)
 	[ "$_st" -eq 1 ] && [ -z "$_out" ] &&
-		[ "$_err" = "poshli: fs_is_plain_text: could not read file" ]
+		[ "$_err" = "Poshli: fs_is_plain_text: could not read file" ]
 	assert_true $? "fs_is_plain_text: unreadable path reports read diagnostic and no stdout"
 done
 if [ "$_fs_unreadable_ok" -eq 1 ]; then
@@ -252,7 +252,7 @@ if [ "$_fs_unreadable_ok" -eq 1 ]; then
 	_st=$?
 	_err=$(fs_is_plain_text "$UNREADABLE_FILE" 2>&1 >/dev/null)
 	[ "$_st" -eq 1 ] && [ -z "$_out" ] &&
-		[ "$_err" = "poshli: fs_is_plain_text: could not read file" ]
+		[ "$_err" = "Poshli: fs_is_plain_text: could not read file" ]
 	assert_true $? "fs_is_plain_text: unreadable file reports read diagnostic and no stdout"
 else
 	printf '  [SKIP] fs_is_plain_text: unreadable file read diagnostic [run as root or filesystem ignores chmod 000]\n'
@@ -275,7 +275,7 @@ _fs_shim_env() {
 	_out=$(fs_is_plain_text "$REG_FILE" 2>/dev/null)
 	_st=$?
 	_err=$(fs_is_plain_text "$REG_FILE" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_plain_text: could not read file" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_plain_text: could not read file" ]
 )
 assert_true $? "fs_is_plain_text: od failure returns 1 with read diagnostic and no stdout"
 
@@ -284,7 +284,7 @@ assert_true $? "fs_is_plain_text: od failure returns 1 with read diagnostic and 
 	_out=$(fs_is_plain_text "$REG_FILE" 2>/dev/null)
 	_st=$?
 	_err=$(fs_is_plain_text "$REG_FILE" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_plain_text: could not read file" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_plain_text: could not read file" ]
 )
 assert_true $? "fs_is_plain_text: missing od (127) returns 1 with read diagnostic and no stdout"
 
@@ -293,7 +293,7 @@ assert_true $? "fs_is_plain_text: missing od (127) returns 1 with read diagnosti
 	_out=$(fs_is_plain_text "$REG_FILE" 2>/dev/null)
 	_st=$?
 	_err=$(fs_is_plain_text "$REG_FILE" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_plain_text: could not read file" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_plain_text: could not read file" ]
 )
 assert_true $? "fs_is_plain_text: failing od leaks no partial stdout and uses the read diagnostic"
 
@@ -302,7 +302,7 @@ assert_true $? "fs_is_plain_text: failing od leaks no partial stdout and uses th
 	_out=$(fs_is_plain_text "$REG_FILE" 2>/dev/null)
 	_st=$?
 	_err=$(fs_is_plain_text "$REG_FILE" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_plain_text: could not read file" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_plain_text: could not read file" ]
 )
 assert_true $? "fs_is_plain_text: successful od with no output on a non-empty file fails closed"
 
@@ -320,7 +320,7 @@ assert_true $? "fs_is_plain_text: successful od with no output on an empty file 
 	_out=$(fs_is_plain_text "$REG_FILE" 2>/dev/null)
 	_st=$?
 	_err=$(fs_is_plain_text "$REG_FILE" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_plain_text: could not validate content" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_plain_text: could not validate content" ]
 )
 assert_true $? "fs_is_plain_text: od with non-numeric output fails validation with diagnostic"
 
@@ -329,7 +329,7 @@ assert_true $? "fs_is_plain_text: od with non-numeric output fails validation wi
 	_out=$(fs_is_plain_text "$REG_FILE" 2>/dev/null)
 	_st=$?
 	_err=$(fs_is_plain_text "$REG_FILE" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_plain_text: could not validate content" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_plain_text: could not validate content" ]
 )
 assert_true $? "fs_is_plain_text: awk failure returns 1 with validation diagnostic and no stdout"
 
@@ -338,7 +338,7 @@ assert_true $? "fs_is_plain_text: awk failure returns 1 with validation diagnost
 	_out=$(fs_is_plain_text "$REG_FILE" 2>/dev/null)
 	_st=$?
 	_err=$(fs_is_plain_text "$REG_FILE" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_plain_text: could not validate content" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_plain_text: could not validate content" ]
 )
 assert_true $? "fs_is_plain_text: missing awk (127) returns 1 with validation diagnostic and no stdout"
 
@@ -347,7 +347,7 @@ assert_true $? "fs_is_plain_text: missing awk (127) returns 1 with validation di
 	_out=$(fs_is_plain_text "$REG_FILE" 2>/dev/null)
 	_st=$?
 	_err=$(fs_is_plain_text "$REG_FILE" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_plain_text: could not validate content" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_plain_text: could not validate content" ]
 )
 assert_true $? "fs_is_plain_text: failing awk leaks no partial stdout and uses the validation diagnostic"
 
@@ -356,7 +356,7 @@ assert_true $? "fs_is_plain_text: failing awk leaks no partial stdout and uses t
 	_out=$(fs_is_plain_text "$REG_FILE" 2>/dev/null)
 	_st=$?
 	_err=$(fs_is_plain_text "$REG_FILE" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_plain_text: could not validate content" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_plain_text: could not validate content" ]
 )
 assert_true $? "fs_is_plain_text: awk without output fails validation"
 
@@ -365,7 +365,7 @@ assert_true $? "fs_is_plain_text: awk without output fails validation"
 	_out=$(fs_is_plain_text "$REG_FILE" 2>/dev/null)
 	_st=$?
 	_err=$(fs_is_plain_text "$REG_FILE" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_plain_text: could not validate content" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_plain_text: could not validate content" ]
 )
 assert_true $? "fs_is_plain_text: unexpected awk output fails validation"
 
@@ -374,7 +374,7 @@ assert_true $? "fs_is_plain_text: unexpected awk output fails validation"
 	_out=$(fs_is_plain_text "$REG_FILE" 2>/dev/null)
 	_st=$?
 	_err=$(fs_is_plain_text "$REG_FILE" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_plain_text: could not validate content" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_plain_text: could not validate content" ]
 )
 assert_true $? "fs_is_plain_text: extra output after VALID fails validation"
 
@@ -534,7 +534,7 @@ if [ "$_fs_ls_shim_ok" -eq 1 ]; then
 		_out=$(fs_is_world_writable "$WW_FILE_0666" 2>/dev/null)
 		_st=$?
 		_err=$(fs_is_world_writable "$WW_FILE_0666" 2>&1 >/dev/null)
-		[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_world_writable: could not read file mode" ]
+		[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_world_writable: could not read file mode" ]
 	)
 	assert_true $? "fs_is_world_writable: ls failure returns 1 with mode diagnostic"
 	(
@@ -542,7 +542,7 @@ if [ "$_fs_ls_shim_ok" -eq 1 ]; then
 		_out=$(fs_is_world_writable "$WW_FILE_0666" 2>/dev/null)
 		_st=$?
 		_err=$(fs_is_world_writable "$WW_FILE_0666" 2>&1 >/dev/null)
-		[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_world_writable: could not read file mode" ]
+		[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_world_writable: could not read file mode" ]
 	)
 	assert_true $? "fs_is_world_writable: unparsable ls output returns 1 with mode diagnostic"
 else
@@ -636,7 +636,7 @@ if [ "$_fs_id_shim_ok" -eq 1 ]; then
 		_out=$(fs_is_owned_by_current_user "$OWN_FILE" 2>/dev/null)
 		_st=$?
 		_err=$(fs_is_owned_by_current_user "$OWN_FILE" 2>&1 >/dev/null)
-		[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_owned_by_current_user: could not read user id" ]
+		[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_owned_by_current_user: could not read user id" ]
 	)
 	assert_true $? "fs_is_owned_by_current_user: id failure returns 1 with user-id diagnostic"
 else
@@ -654,7 +654,7 @@ if [ "$_fs_ls_shim_ok" -eq 1 ]; then
 		_out=$(fs_is_owned_by_current_user "$OWN_FILE" 2>/dev/null)
 		_st=$?
 		_err=$(fs_is_owned_by_current_user "$OWN_FILE" 2>&1 >/dev/null)
-		[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_owned_by_current_user: could not read file owner" ]
+		[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_owned_by_current_user: could not read file owner" ]
 	)
 	assert_true $? "fs_is_owned_by_current_user: ls failure returns 1 with owner diagnostic"
 	(
@@ -662,7 +662,7 @@ if [ "$_fs_ls_shim_ok" -eq 1 ]; then
 		_out=$(fs_is_owned_by_current_user "$OWN_FILE" 2>/dev/null)
 		_st=$?
 		_err=$(fs_is_owned_by_current_user "$OWN_FILE" 2>&1 >/dev/null)
-		[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_is_owned_by_current_user: could not read file owner" ]
+		[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_is_owned_by_current_user: could not read file owner" ]
 	)
 	assert_true $? "fs_is_owned_by_current_user: unparsable ls output returns 1 with owner diagnostic"
 else
@@ -743,9 +743,9 @@ fs_mode_allows; assert_status 2 $? "fs_mode_allows: no arguments (status 2)"
 fs_mode_allows "$MODE_FILE" bad w 2>/dev/null; assert_status 1 $? "fs_mode_allows: invalid class (status 1)"
 fs_mode_allows "$MODE_FILE" other z 2>/dev/null; assert_status 1 $? "fs_mode_allows: invalid permission (status 1)"
 _err=$(fs_mode_allows "$MODE_FILE" bad w 2>&1 >/dev/null)
-assert_eq "poshli: fs_mode_allows: invalid class" "$_err" "fs_mode_allows: invalid class diagnostic"
+assert_eq "Poshli: fs_mode_allows: invalid class" "$_err" "fs_mode_allows: invalid class diagnostic"
 _err=$(fs_mode_allows "$MODE_FILE" other z 2>&1 >/dev/null)
-assert_eq "poshli: fs_mode_allows: invalid permission" "$_err" "fs_mode_allows: invalid permission diagnostic"
+assert_eq "Poshli: fs_mode_allows: invalid permission" "$_err" "fs_mode_allows: invalid permission diagnostic"
 unset _err
 if [ "$_fs_modebits_ok" -eq 1 ]; then
 	(
@@ -783,7 +783,7 @@ if [ "$_fs_ls_shim_ok" -eq 1 ]; then
 		_out=$(fs_mode_allows "$MODE_FILE" other w 2>/dev/null)
 		_st=$?
 		_err=$(fs_mode_allows "$MODE_FILE" other w 2>&1 >/dev/null)
-		[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_mode_allows: could not read file mode" ]
+		[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_mode_allows: could not read file mode" ]
 	)
 	assert_true $? "fs_mode_allows: ls failure returns 1 with mode diagnostic"
 	(
@@ -791,7 +791,7 @@ if [ "$_fs_ls_shim_ok" -eq 1 ]; then
 		_out=$(fs_mode_allows "$MODE_FILE" other w 2>/dev/null)
 		_st=$?
 		_err=$(fs_mode_allows "$MODE_FILE" other w 2>&1 >/dev/null)
-		[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: fs_mode_allows: could not read file mode" ]
+		[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: fs_mode_allows: could not read file mode" ]
 	)
 	assert_true $? "fs_mode_allows: unparsable ls output returns 1 with mode diagnostic"
 else

@@ -1,10 +1,10 @@
 #!/bin/sh
 #
-# POSHLI - Unit tests for encoding.sh
+# Poshli - Unit tests for encoding.sh
 #
 # SPDX-License-Identifier: LGPL-3.0-only
 # Copyright (C) Taodar
-# This file is part of POSHLI. See LICENSE for the full license text.
+# This file is part of Poshli. See LICENSE for the full license text.
 #
 
 TEST_DIR=$(cd "$(dirname "$0")" && pwd)

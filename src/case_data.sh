@@ -1,10 +1,10 @@
 # shellcheck shell=sh
 #
-#  POSHLI - Generated Unicode case mapping data
+#  Poshli - Generated Unicode case mapping data
 #
 #  SPDX-License-Identifier: LGPL-3.0-only AND Unicode-DFS-2016
 #  Copyright (C) Taodar
-#  This file is part of POSHLI. See LICENSE for the full license text.
+#  This file is part of Poshli. See LICENSE for the full license text.
 #
 #  ---------------------------------------------------------------------------
 #

@@ -1,11 +1,11 @@
 # shellcheck shell=sh
 #
-#  POSHLI - POSIX Shell Library
+#  Poshli - POSIX Shell Library
 #  File system checks module
 #
 #  SPDX-License-Identifier: LGPL-3.0-only
 #  Copyright (C) Taodar
-#  This file is part of POSHLI. See LICENSE for the full license text.
+#  This file is part of Poshli. See LICENSE for the full license text.
 #
 
 #	Guard for direct sourcing under set -a: in the bundle the global
@@ -137,7 +137,7 @@ fs_is_plain_text() {
 	#	between these tests and od opening the path: callers that need
 	#	atomicity must keep the file in a protected directory.
 	if [ ! -f "$1" ] || [ ! -r "$1" ]; then
-		printf 'poshli: fs_is_plain_text: could not read file\n' >&2
+		printf 'Poshli: fs_is_plain_text: could not read file\n' >&2
 		return 1
 	fi
 
@@ -151,7 +151,7 @@ fs_is_plain_text() {
 	_poshli_fs_is_plain_text_raw=$(LC_ALL=C od -A n -v -t u1 -N 4096 "$1" 2>/dev/null)
 	_poshli_fs_is_plain_text_status=$?
 	if [ "$_poshli_fs_is_plain_text_status" -ne 0 ]; then
-		printf 'poshli: fs_is_plain_text: could not read file\n' >&2
+		printf 'Poshli: fs_is_plain_text: could not read file\n' >&2
 		unset _poshli_fs_is_plain_text_raw _poshli_fs_is_plain_text_status
 		return 1
 	fi
@@ -160,7 +160,7 @@ fs_is_plain_text() {
 	#	byte number; otherwise fail closed instead of treating the
 	#	empty capture as plain text.
 	if [ -s "$1" ] && [ -z "$_poshli_fs_is_plain_text_raw" ]; then
-		printf 'poshli: fs_is_plain_text: could not read file\n' >&2
+		printf 'Poshli: fs_is_plain_text: could not read file\n' >&2
 		unset _poshli_fs_is_plain_text_raw _poshli_fs_is_plain_text_status
 		return 1
 	fi
@@ -231,7 +231,7 @@ fs_is_plain_text() {
 	_poshli_fs_is_plain_text_status=$?
 
 	if [ "$_poshli_fs_is_plain_text_status" -ne 0 ]; then
-		printf 'poshli: fs_is_plain_text: could not validate content\n' >&2
+		printf 'Poshli: fs_is_plain_text: could not validate content\n' >&2
 		unset _poshli_fs_is_plain_text_raw _poshli_fs_is_plain_text_status _poshli_fs_is_plain_text_result
 		return 1
 	fi
@@ -246,7 +246,7 @@ fs_is_plain_text() {
 			return 1
 			;;
 		*)
-			printf 'poshli: fs_is_plain_text: could not validate content\n' >&2
+			printf 'Poshli: fs_is_plain_text: could not validate content\n' >&2
 			unset _poshli_fs_is_plain_text_raw _poshli_fs_is_plain_text_status _poshli_fs_is_plain_text_result
 			return 1
 			;;
@@ -290,7 +290,7 @@ fs_is_world_writable() {
 	_poshli_fs_is_world_writable_out=$(LC_ALL=C command ls -ldL "$1" 2>/dev/null)
 	_poshli_fs_is_world_writable_status=$?
 	if [ "$_poshli_fs_is_world_writable_status" -ne 0 ]; then
-		printf 'poshli: fs_is_world_writable: could not read file mode\n' >&2
+		printf 'Poshli: fs_is_world_writable: could not read file mode\n' >&2
 		unset _poshli_fs_is_world_writable_out _poshli_fs_is_world_writable_status
 		return 1
 	fi
@@ -303,7 +303,7 @@ fs_is_world_writable() {
 		[-dlbcps][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT])
 			;;
 		*)
-			printf 'poshli: fs_is_world_writable: could not read file mode\n' >&2
+			printf 'Poshli: fs_is_world_writable: could not read file mode\n' >&2
 			unset _poshli_fs_is_world_writable_out _poshli_fs_is_world_writable_status \
 				_poshli_fs_is_world_writable_mode
 			return 1
@@ -352,13 +352,13 @@ fs_is_owned_by_current_user() {
 	_poshli_fs_is_owned_by_current_user_uid=$(command id -u 2>/dev/null)
 	_poshli_fs_is_owned_by_current_user_status=$?
 	if [ "$_poshli_fs_is_owned_by_current_user_status" -ne 0 ]; then
-		printf 'poshli: fs_is_owned_by_current_user: could not read user id\n' >&2
+		printf 'Poshli: fs_is_owned_by_current_user: could not read user id\n' >&2
 		unset _poshli_fs_is_owned_by_current_user_uid _poshli_fs_is_owned_by_current_user_status
 		return 1
 	fi
 	case $_poshli_fs_is_owned_by_current_user_uid in
 		"" | *[!0123456789]*)
-			printf 'poshli: fs_is_owned_by_current_user: could not read user id\n' >&2
+			printf 'Poshli: fs_is_owned_by_current_user: could not read user id\n' >&2
 			unset _poshli_fs_is_owned_by_current_user_uid _poshli_fs_is_owned_by_current_user_status
 			return 1
 			;;
@@ -367,7 +367,7 @@ fs_is_owned_by_current_user() {
 	_poshli_fs_is_owned_by_current_user_line=$(LC_ALL=C command ls -nldL "$1" 2>/dev/null)
 	_poshli_fs_is_owned_by_current_user_status=$?
 	if [ "$_poshli_fs_is_owned_by_current_user_status" -ne 0 ]; then
-		printf 'poshli: fs_is_owned_by_current_user: could not read file owner\n' >&2
+		printf 'Poshli: fs_is_owned_by_current_user: could not read file owner\n' >&2
 		unset _poshli_fs_is_owned_by_current_user_uid _poshli_fs_is_owned_by_current_user_status \
 			_poshli_fs_is_owned_by_current_user_line
 		return 1
@@ -383,14 +383,14 @@ fs_is_owned_by_current_user() {
 	)
 	_poshli_fs_is_owned_by_current_user_status=$?
 	if [ "$_poshli_fs_is_owned_by_current_user_status" -ne 0 ]; then
-		printf 'poshli: fs_is_owned_by_current_user: could not read file owner\n' >&2
+		printf 'Poshli: fs_is_owned_by_current_user: could not read file owner\n' >&2
 		unset _poshli_fs_is_owned_by_current_user_uid _poshli_fs_is_owned_by_current_user_status \
 			_poshli_fs_is_owned_by_current_user_line _poshli_fs_is_owned_by_current_user_owner
 		return 1
 	fi
 	case $_poshli_fs_is_owned_by_current_user_owner in
 		"" | *[!0123456789]*)
-			printf 'poshli: fs_is_owned_by_current_user: could not read file owner\n' >&2
+			printf 'Poshli: fs_is_owned_by_current_user: could not read file owner\n' >&2
 			unset _poshli_fs_is_owned_by_current_user_uid _poshli_fs_is_owned_by_current_user_status \
 				_poshli_fs_is_owned_by_current_user_line _poshli_fs_is_owned_by_current_user_owner
 			return 1
@@ -429,14 +429,14 @@ fs_mode_allows() {
 	case $2 in
 		user|group|other) ;;
 		*)
-			printf 'poshli: fs_mode_allows: invalid class\n' >&2
+			printf 'Poshli: fs_mode_allows: invalid class\n' >&2
 			return 1
 			;;
 	esac
 	case $3 in
 		r|w|x) ;;
 		*)
-			printf 'poshli: fs_mode_allows: invalid permission\n' >&2
+			printf 'Poshli: fs_mode_allows: invalid permission\n' >&2
 			return 1
 			;;
 	esac
@@ -448,7 +448,7 @@ fs_mode_allows() {
 	_poshli_fs_mode_allows_line=$(LC_ALL=C command ls -ldL "$1" 2>/dev/null)
 	_poshli_fs_mode_allows_status=$?
 	if [ "$_poshli_fs_mode_allows_status" -ne 0 ]; then
-		printf 'poshli: fs_mode_allows: could not read file mode\n' >&2
+		printf 'Poshli: fs_mode_allows: could not read file mode\n' >&2
 		unset _poshli_fs_mode_allows_line _poshli_fs_mode_allows_status
 		return 1
 	fi
@@ -457,7 +457,7 @@ fs_mode_allows() {
 		[-dlbcps][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT])
 			;;
 		*)
-			printf 'poshli: fs_mode_allows: could not read file mode\n' >&2
+			printf 'Poshli: fs_mode_allows: could not read file mode\n' >&2
 			unset _poshli_fs_mode_allows_line _poshli_fs_mode_allows_status \
 				_poshli_fs_mode_allows_mode
 			return 1

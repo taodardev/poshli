@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 #
-#  POSHLI - Unicode case mapping data generator (development tool only)
+#  Poshli - Unicode case mapping data generator (development tool only)
 #
 #  SPDX-License-Identifier: LGPL-3.0-only
 #  Copyright (C) Taodar
-#  This file is part of POSHLI. See LICENSE for the full license text.
+#  This file is part of Poshli. See LICENSE for the full license text.
 #
 #  Generates src/case_data.sh, the case mapping data consumed at runtime
 #  by str_lower/str_upper in src/str.sh. Writes to standard output:
@@ -50,11 +50,11 @@ EXPECTED_UNICODE_VERSION = "15.0.0"
 
 TEMPLATE = """# shellcheck shell=sh
 #
-#  POSHLI - Generated Unicode case mapping data
+#  Poshli - Generated Unicode case mapping data
 #
 #  SPDX-License-Identifier: LGPL-3.0-only AND Unicode-DFS-2016
 #  Copyright (C) Taodar
-#  This file is part of POSHLI. See LICENSE for the full license text.
+#  This file is part of Poshli. See LICENSE for the full license text.
 #
 #  ---------------------------------------------------------------------------
 #
@@ -81,11 +81,21 @@ TEMPLATE = """# shellcheck shell=sh
 #	X <src> <dst>...\tcode point src maps to the code points dst...
 #
 
+#	Guard for direct sourcing under set -a: in the bundle the global
+#	preamble already disables allexport, so this is a no-op there.
+case $- in
+	*a*) set +a; _poshli_allexport_mod=1 ;;
+	*) unset _poshli_allexport_mod ;;
+esac
 if [ -z "${_POSHLI_CASE_LOADED+x}" ]; then
 _POSHLI_CASE_LOADED=1
 
 _POSHLI_CASE_LOWER='%s'
 _POSHLI_CASE_UPPER='%s'
+fi
+if [ -n "${_poshli_allexport_mod+x}" ]; then
+	unset _poshli_allexport_mod
+	set -a
 fi
 """
 

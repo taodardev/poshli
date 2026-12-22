@@ -1,11 +1,11 @@
 # shellcheck shell=sh
 #
-#  POSHLI - POSIX Shell Library
+#  Poshli - POSIX Shell Library
 #  Encoding module
 #
 #  SPDX-License-Identifier: LGPL-3.0-only
 #  Copyright (C) Taodar
-#  This file is part of POSHLI. See LICENSE for the full license text.
+#  This file is part of Poshli. See LICENSE for the full license text.
 #
 
 #	Guard for direct sourcing under set -a: in the bundle the global
@@ -157,7 +157,7 @@ encoding_base64_decode() {
 #	Extra arguments are ignored. Input must use the standard alphabet
 #	(A-Z, a-z, 0-9, +, /), correct "=" padding, and a length that is a
 #	multiple of 4. Whitespace, line breaks, base64url (- and _), missing
-#	padding, and malformed padding are rejected. When POSHLI validation
+#	padding, and malformed padding are rejected. When Poshli validation
 #	rejects the input, no output is produced.
 #
 #	Implemented with POSIX shell and POSIX awk only (no external base64

@@ -2,9 +2,9 @@
 #
 # SPDX-License-Identifier: LGPL-3.0-only
 # Copyright (C) Taodar
-# This file is part of POSHLI. See LICENSE for the full license text.
+# This file is part of Poshli. See LICENSE for the full license text.
 #
-# Example: validate configuration values with POSHLI.
+# Example: validate configuration values with Poshli.
 
 script_dir=$(cd "$(dirname "$0")" && pwd) || exit 1
 # shellcheck disable=SC1091  # library path resolved at runtime

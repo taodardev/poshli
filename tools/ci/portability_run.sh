@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-#  POSHLI - helper for local portability runs
+#  Poshli - helper for local portability runs
 #
 #  Usage: portability_run.sh <label> <command> [arguments...]
 #
@@ -11,7 +11,7 @@
 #
 #  SPDX-License-Identifier: LGPL-3.0-only
 #  Copyright (C) Taodar
-#  This file is part of POSHLI. See LICENSE for the full license text.
+#  This file is part of Poshli. See LICENSE for the full license text.
 #
 
 if [ "$#" -lt 2 ]; then

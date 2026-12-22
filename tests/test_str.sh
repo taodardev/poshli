@@ -1,10 +1,10 @@
 #!/bin/sh
 #
-# POSHLI - Unit tests for str.sh
+# Poshli - Unit tests for str.sh
 #
 # SPDX-License-Identifier: LGPL-3.0-only
 # Copyright (C) Taodar
-# This file is part of POSHLI. See LICENSE for the full license text.
+# This file is part of Poshli. See LICENSE for the full license text.
 #
 
 TEST_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -204,7 +204,7 @@ unset err _str_diag
 
 # str_lower/str_upper: diagnostics use the public function names (H2).
 err=$(str_upper "$_str_invalid_truncated" 2>&1 >/dev/null)
-assert_eq "poshli: str_upper: input is not valid UTF-8" "$err" "str_upper: diagnostic uses the public name"
+assert_eq "Poshli: str_upper: input is not valid UTF-8" "$err" "str_upper: diagnostic uses the public name"
 unset err
 
 (
@@ -212,7 +212,7 @@ unset err
 	_out=$(str_lower A 2>/dev/null)
 	_st=$?
 	_err=$(str_lower A 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: str_lower: could not read input bytes" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: str_lower: could not read input bytes" ]
 )
 assert_true $? "str_lower: od failure diagnostic uses the public name"
 
@@ -425,14 +425,14 @@ res=$(str_repeat "ab" 1a); assert_status 1 $? "str_repeat: non-numeric count ret
 res=$(str_repeat "ab" ""); assert_status 1 $? "str_repeat: empty count returns 1"
 res=$(str_repeat "ab" 100001 2>/dev/null); assert_status 1 $? "str_repeat: count above limit returns 1"; assert_eq "" "$res" "str_repeat: count above limit prints nothing"
 res=$(str_repeat "ab" 999999 2>/dev/null); assert_status 1 $? "str_repeat: six-digit count above limit returns 1"
-err=$(str_repeat "ab" 100001 2>&1 >/dev/null); assert_eq "poshli: str_repeat: count out of range (0..100000)" "$err" "str_repeat: out-of-range diagnostic"
+err=$(str_repeat "ab" 100001 2>&1 >/dev/null); assert_eq "Poshli: str_repeat: count out of range (0..100000)" "$err" "str_repeat: out-of-range diagnostic"
 unset err
 _str_rep_long=$(printf '%065d' 0)
 res=$(str_repeat "ab" "$_str_rep_long" 2>/dev/null)
 assert_status 1 $? "str_repeat: 65-character count returns 1"
 assert_eq "" "$res" "str_repeat: 65-character count prints nothing"
 err=$(str_repeat "ab" "$_str_rep_long" 2>&1 >/dev/null)
-assert_eq "poshli: str_repeat: count too long" "$err" "str_repeat: count-too-long diagnostic"
+assert_eq "Poshli: str_repeat: count too long" "$err" "str_repeat: count-too-long diagnostic"
 _str_rep_ok=$(printf '%064d' 0)
 res=$(str_repeat "ab" "$_str_rep_ok")
 assert_status 0 $? "str_repeat: 64-character zero count is accepted"
@@ -599,7 +599,7 @@ assert_true $? "str_len_bytes prints nothing when wc is unavailable"
 	_out=$(str_len "hello" 2>/dev/null)
 	_st=$?
 	_err=$(str_len "hello" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: str_len: could not count code points" ] &&
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: str_len: could not count code points" ] &&
 		[ -z "${_poshli_str_len_od+x}${_poshli_str_len_out+x}" ]
 )
 assert_true $? "str_len: od with non-numeric output fails closed"
@@ -609,7 +609,7 @@ assert_true $? "str_len: od with non-numeric output fails closed"
 	_out=$(str_lower "AB" 2>/dev/null)
 	_st=$?
 	_err=$(str_lower "AB" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: str_lower: could not read input bytes" ] &&
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: str_lower: could not read input bytes" ] &&
 		[ -z "${_poshli_str_case_map_table+x}${_poshli_str_case_map_out+x}${_poshli_str_case_map_od+x}${_poshli_str_case_map_status+x}" ]
 )
 assert_true $? "str_lower: od with non-numeric output fails closed"
@@ -619,7 +619,7 @@ assert_true $? "str_lower: od with non-numeric output fails closed"
 	_out=$(str_upper "ab" 2>/dev/null)
 	_st=$?
 	_err=$(str_upper "ab" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: str_upper: could not read input bytes" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: str_upper: could not read input bytes" ]
 )
 assert_true $? "str_upper: od with non-numeric output fails closed"
 
@@ -628,7 +628,7 @@ assert_true $? "str_upper: od with non-numeric output fails closed"
 	_out=$(str_len_bytes "hello" 2>/dev/null)
 	_st=$?
 	_err=$(str_len_bytes "hello" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: str_len_bytes: could not normalize byte count" ] &&
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: str_len_bytes: could not normalize byte count" ] &&
 		[ -z "${_poshli_str_len_bytes_count+x}${_poshli_str_len_bytes_result+x}" ]
 )
 assert_true $? "str_len_bytes: non-numeric wc output fails closed"
@@ -872,7 +872,7 @@ assert_true $? "str_len: valid UTF-8 returns the count with empty stderr"
 	_out=$(str_len "$_str_invalid_truncated" 2>/dev/null)
 	_st=$?
 	_err=$(str_len "$_str_invalid_truncated" 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: str_len: input is not valid UTF-8" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: str_len: input is not valid UTF-8" ]
 )
 assert_true $? "str_len: invalid UTF-8 uses the UTF-8 diagnostic"
 
@@ -881,7 +881,7 @@ assert_true $? "str_len: invalid UTF-8 uses the UTF-8 diagnostic"
 	_out=$(str_len hello 2>/dev/null)
 	_st=$?
 	_err=$(str_len hello 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: str_len: could not count code points" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: str_len: could not count code points" ]
 )
 assert_true $? "str_len: awk failure uses the awk diagnostic"
 
@@ -898,7 +898,7 @@ assert_true $? "str_len: awk failure does not use the UTF-8 diagnostic"
 (
 	_test_shim_awk partial
 	_err=$(str_len hello 2>&1 >/dev/null)
-	[ "$_err" = "poshli: str_len: could not count code points" ]
+	[ "$_err" = "Poshli: str_len: could not count code points" ]
 )
 assert_true $? "str_len: failing awk with partial output uses the awk diagnostic"
 

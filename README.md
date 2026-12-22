@@ -1,6 +1,6 @@
-# POSHLI
+# Poshli
 
-**POSHLI** (*POSIX Shell Library*) is a lightweight, general-purpose shell library built around portable POSIX shell syntax and widely available standard utilities. It provides reusable, ergonomic functions for automation, text processing, validation, and everyday scripting on Linux, macOS, BSD, WSL, Cygwin, and other POSIX-compatible Unix-like environments.
+**Poshli** (*POSIX Shell Library*) is a lightweight, general-purpose shell library built around portable POSIX shell syntax and widely available standard utilities. It provides reusable, ergonomic functions for automation, text processing, validation, and everyday scripting on Linux, macOS, BSD, WSL, Cygwin, and other POSIX-compatible Unix-like environments.
 
 ---
 
@@ -46,7 +46,7 @@ make uninstall
 
 ---
 
-## How to Load POSHLI
+## How to Load Poshli
 
 In any standard POSIX shell script, source the library using the dot (`.`) command:
 
@@ -63,7 +63,7 @@ In any standard POSIX shell script, source the library using the dot (`.`) comma
 # . "./lib/poshli.sh"
 ```
 
-> **Note on Namespaces**: POSHLI exports namespaced functions (`str_trim`, `fs_is_file`, `encoding_base64_encode`, ...) into the shell's global function table for maximum ease of use. The module prefixes keep collisions unlikely, but ensure your scripts do not define conflicting function names.
+> **Note on Namespaces**: Poshli exports namespaced functions (`str_trim`, `fs_is_file`, `encoding_base64_encode`, ...) into the shell's global function table for maximum ease of use. The module prefixes keep collisions unlikely, but ensure your scripts do not define conflicting function names.
 
 > **Modular sources**: The `src/` directory contains the individual modules (`core.sh`, `num.sh`, `fs.sh`, `system.sh`, `case_data.sh`, `str.sh`, `encoding.sh`, `time.sh`). Each module is self-contained and can be sourced on its own during development (`str.sh` needs `src/case_data.sh` for `str_lower`/`str_upper`), but the supported distribution format is the generated `poshli.sh` bundle.
 
@@ -71,9 +71,32 @@ In any standard POSIX shell script, source the library using the dot (`.`) comma
 
 ---
 
+## Keeping Poshli Up to Date
+
+Poshli is distributed as a single generated file (`poshli.sh`). To keep a
+project on a known, current version:
+
+- **Pin to a tag.** Copy `poshli.sh` from a specific release tag (for example
+  `v0.1.0`) and record that version in your project. Do not edit the generated
+  bundle by hand.
+- **Verify at load (optional).** Assert the expected version before using the
+  library:
+
+  ```sh
+  . ./poshli.sh
+  [ "${POSHLI_VERSION:-}" = "0.1.0" ] || { echo "unexpected Poshli version" >&2; exit 1; }
+  ```
+
+- **Update by replacing the bundle.** To upgrade, replace `poshli.sh` with the
+  bundle from the new tag and re-run your tests. Poshli does not self-update
+  and performs no network I/O; updating is a build or CI step, not a runtime
+  one.
+
+---
+
 ## Naming Policy
 
-POSHLI's public API follows a consistent naming policy.
+Poshli's public API follows a consistent naming policy.
 
 ### General principle
 
@@ -156,7 +179,7 @@ fs_is_file, fs_is_dir, fs_is_readable, fs_is_writable, fs_is_exec, fs_is_empty_f
 
 ## Versioning Policy
 
-POSHLI follows Semantic Versioning using the format:
+Poshli follows Semantic Versioning using the format:
 
 ```text
 MAJOR.MINOR.PATCH
@@ -194,7 +217,7 @@ From `1.0.0` onward, compatible growth follows the PATCH/MINOR rules and incompa
 
 ## Compatibility Guarantees
 
-POSHLI follows the [Versioning Policy](#versioning-policy) above for its public API: within a MAJOR version, every public function keeps its name, argument contract, successful `stdout` format, documented return codes, silent/diagnostic distinction on `stderr`, and documented effects and failure behaviour. PATCH releases contain only compatible fixes; MINOR releases add compatible functions or optional capabilities; incompatible changes require a MAJOR release.
+Poshli follows the [Versioning Policy](#versioning-policy) above for its public API: within a MAJOR version, every public function keeps its name, argument contract, successful `stdout` format, documented return codes, silent/diagnostic distinction on `stderr`, and documented effects and failure behaviour. PATCH releases contain only compatible fixes; MINOR releases add compatible functions or optional capabilities; incompatible changes require a MAJOR release.
 
 ### Deprecation
 
@@ -216,9 +239,9 @@ Some environments cannot represent a documented fixture (for example, MSYS2 does
 
 ## Dependency Policy
 
-POSHLI follows a **POSIX-first** dependency policy:
+Poshli follows a **POSIX-first** dependency policy:
 
-> POSHLI prioritizes implementations based on POSIX shell and utilities specified by POSIX. Non-POSIX dependencies must be avoided whenever a reasonable, maintainable POSIX alternative exists.
+> Poshli prioritizes implementations based on POSIX shell and utilities specified by POSIX. Non-POSIX dependencies must be avoided whenever a reasonable, maintainable POSIX alternative exists.
 
 POSIX-first does **not** mean "pure shell". POSIX utilities such as `awk`, `sed`, `grep`, `tr`, `od`, `printf` or `wc` are part of the allowed model when they provide a clear advantage.
 
@@ -295,13 +318,13 @@ Every public function is classified with the [dependency levels](#dependency-lev
 
 | Variable | Description |
 | :--- | :--- |
-| `POSHLI_VERSION` | Constant string exposed by the loaded library containing the current POSHLI release version (e.g. `'0.1.0'`). |
+| `POSHLI_VERSION` | Constant string exposed by the loaded library containing the current Poshli release version (e.g. `'0.1.0'`). |
 
 ---
 
 ## Return Code Conventions
 
-POSHLI distinguishes boolean predicates from operational functions:
+Poshli distinguishes boolean predicates from operational functions:
 
 - **Predicates** answer a yes/no question and return `0` for true and `1` for false. They never return `2`. An absent, empty, or invalid input is treated as false (`1`) when the predicate can answer the question; a separate error state is not used merely because an argument is missing.
 - **Operational functions** perform an action or produce output. They return `0` on success, `1` when the input is invalid or the operation cannot be performed correctly (for example, `str_lower`/`str_upper` receiving invalid UTF-8), and `2` when a missing mandatory argument is a genuinely distinct usage error.
@@ -325,7 +348,7 @@ The same convention applies to `num_to_decimal` and `num_randomize`: invalid inp
 
 ### Diagnostics (stderr)
 
-- Every diagnostic is written to **stderr**, never to stdout, and begins with `poshli: <function>:` where `<function>` is the public function name (for example `poshli: fs_is_plain_text: could not read file`).
+- Every diagnostic is written to **stderr**, never to stdout, and begins with `Poshli: <function>:` where `<function>` is the public function name (for example `Poshli: fs_is_plain_text: could not read file`).
 - The **presence or absence** of a diagnostic is contractual: a negative result is silent; an evaluation or usage failure emits a diagnostic. The exact message text is stable within a MAJOR version and must not be treated as a machine-readable interface across MAJOR versions.
 - Functions never emit partial **stdout** on failure except where a function's contract explicitly documents streaming output (`encoding_base64_decode` writes decoded bytes directly; `system_tmpdir` writes the path directly and may emit a partial path on a write error).
 - Status `2` is reserved for invalid usage in operational functions (a missing mandatory argument); predicates never return `2`.
@@ -424,7 +447,7 @@ The external `base64` command is **not** used: it is not specified by POSIX and 
 | `encoding_base64_encode <str>` | Prints `$1` encoded in standard Base64 as a single line with no trailing newline. Extra arguments are ignored. Returns 0 on success; 1 if encoding fails, including `od` or `wc` unavailable or producing inconsistent output (no partial Base64 output is emitted on error), or a write error while printing the result; 2 if no argument is passed. |
 | `encoding_base64_decode <str>` | Decodes strict standard Base64 (RFC 4648) from `$1` and writes decoded bytes directly to stdout. The empty string is valid and produces no output. Extra arguments are ignored. Returns 1 if the input is invalid, decoding fails, or a write error occurs while writing the decoded bytes; 2 if no argument is passed. |
 
-`encoding_base64_decode` accepts only the standard alphabet (`A-Z a-z 0-9 + /`), correct `=` padding, and a length multiple of 4. It rejects whitespace, line breaks, base64url (`-`/`_`), missing padding, and malformed padding. When POSHLI's validation rejects the input, no output is produced.
+`encoding_base64_decode` accepts only the standard alphabet (`A-Z a-z 0-9 + /`), correct `=` padding, and a length multiple of 4. It rejects whitespace, line breaks, base64url (`-`/`_`), missing padding, and malformed padding. When Poshli's validation rejects the input, no output is produced.
 
 > Base64 is an encoding, not an encryption: it provides no confidentiality.
 >
@@ -469,7 +492,7 @@ The module provides deterministic proleptic Gregorian calendar arithmetic. It ne
 
 ## Contract Summary
 
-Compact per-function contract: arguments, successful `stdout`, `stderr` behaviour and return codes. Detailed semantics and limits are in the module sections above; the conventions are in [Return Code Conventions](#return-code-conventions). `silent` means no `stderr` is written; `diagnostic` means `poshli: <function>: ...` is written on stderr for the failure cases named. Extra arguments are ignored unless stated otherwise. A "line" is one LF-terminated line; the encoding functions are the documented exceptions.
+Compact per-function contract: arguments, successful `stdout`, `stderr` behaviour and return codes. Detailed semantics and limits are in the module sections above; the conventions are in [Return Code Conventions](#return-code-conventions). `silent` means no `stderr` is written; `diagnostic` means `Poshli: <function>: ...` is written on stderr for the failure cases named. Extra arguments are ignored unless stated otherwise. A "line" is one LF-terminated line; the encoding functions are the documented exceptions.
 
 ### `num.sh`
 
@@ -558,17 +581,17 @@ Compact per-function contract: arguments, successful `stdout`, `stderr` behaviou
 
 ## Testing
 
-POSHLI includes a self-contained automated test suite that runs under standard POSIX shells and uses only standard utilities. The suite is executed against both the sources in `src/` and the generated bundle `poshli.sh`, and can be run with `make test` and `make test-bundle`.
+Poshli includes a self-contained automated test suite that runs under standard POSIX shells and uses only standard utilities. The suite is executed against both the sources in `src/` and the generated bundle `poshli.sh`, and can be run with `make test` and `make test-bundle`.
 
 The suite uses the POSIX utilities `awk`, `od`, `wc`, `id` and `ls` where the shell honours `PATH`; failure-injection shims under `tests/shims/` simulate tool failures to verify fail-closed behaviour. Binary data is compared through hex (`od`), not through `$(...)`.
 
 Run the suite on every installed shell (`dash`, `busybox sh`, `bash --posix`) for both sources and bundle. When more than one `awk` implementation is installed (GNU awk, `mawk`, `busybox awk`), repeat at least the tests of the `awk`-based modules with each one.
 
-The GitHub Actions workflow `POSHLI - Portability` (`.github/workflows/portability.yml`) runs `make check-bundle`, `make test` and `make test-bundle` on push and pull request on macOS (`macos-26-intel`, GNU Make from Homebrew; `macos-latest` arm64 sufre saturación de runners y se cancela sin ejecutar), FreeBSD 14.5 in a VM (`vmactions/freebsd-vm`) and Windows with MSYS2 (`msys2/setup-msys2`). Windows with Cygwin (`egor-tensin/setup-cygwin`) runs the same checks in the separate `POSHLI - Cygwin` workflow (`.github/workflows/cygwin.yml`), scheduled weekly and available on demand and for version tags; its installation takes about ten minutes, which is why it is kept out of the push/PR feedback path. macOS and FreeBSD use their native `/bin/sh` and utilities; MSYS2 and Cygwin validate the POSIX shells and Unix utilities provided by those compatibility layers, not native Windows. The macOS runner runs as a regular user (filesystem-specific `chmod` cases may be skipped); the FreeBSD VM runs as root, so the suite's documented root skips apply there.
+The GitHub Actions workflow `Poshli - Portability` (`.github/workflows/portability.yml`) runs `make check-bundle`, `make test` and `make test-bundle` on push and pull request on macOS (`macos-26-intel`, GNU Make from Homebrew; `macos-latest` arm64 sufre saturación de runners y se cancela sin ejecutar), FreeBSD 14.5 in a VM (`vmactions/freebsd-vm`) and Windows with MSYS2 (`msys2/setup-msys2`). Windows with Cygwin (`egor-tensin/setup-cygwin`) runs the same checks in the separate `Poshli - Cygwin` workflow (`.github/workflows/cygwin.yml`), scheduled weekly and available on demand and for version tags; its installation takes about ten minutes, which is why it is kept out of the push/PR feedback path. macOS and FreeBSD use their native `/bin/sh` and utilities; MSYS2 and Cygwin validate the POSIX shells and Unix utilities provided by those compatibility layers, not native Windows. The macOS runner runs as a regular user (filesystem-specific `chmod` cases may be skipped); the FreeBSD VM runs as root, so the suite's documented root skips apply there.
 
 Run `shellcheck -s sh` on the source modules and the bundle when available. Keep `# shellcheck shell=sh` in shell files without a shebang. Use only localized, justified suppressions; never use global exclusions or ranges.
 
-The GitHub Actions workflow `POSHLI - Portability` also runs `make check-bundle`, `make api-inventory`, `make check-bashisms`, `tools/ci/shellcheck.sh` and the shell × `awk` matrix (`dash`, `busybox sh`, `bash --posix` × `gawk`, `mawk`, `busybox awk`) on `ubuntu-latest`. These static checks run on every push and pull request; see `.github/workflows/portability.yml` for the matrix details.
+The GitHub Actions workflow `Poshli - Portability` also runs `make check-bundle`, `make api-inventory`, `make check-bashisms`, `tools/ci/shellcheck.sh` and the shell × `awk` matrix (`dash`, `busybox sh`, `bash --posix` × `gawk`, `mawk`, `busybox awk`) on `ubuntu-latest`. These static checks run on every push and pull request; see `.github/workflows/portability.yml` for the matrix details.
 
 ---
 
@@ -596,7 +619,7 @@ The case-mapping data embedded in `src/case_data.sh` and in the generated `poshl
 
 ## Security Considerations
 
-- **Trust model:** POSHLI is a POSIX shell function library, not a sandbox. It executes no user-supplied command and uses no `eval`; it assumes a trusted shell, a trusted `PATH` and trusted POSIX utilities (`od`, `awk`, `wc`, `ls`, `id`, `sh`). It validates tool output where practical, but it cannot defend against a compromised utility on `PATH`.
+- **Trust model:** Poshli is a POSIX shell function library, not a sandbox. It executes no user-supplied command and uses no `eval`; it assumes a trusted shell, a trusted `PATH` and trusted POSIX utilities (`od`, `awk`, `wc`, `ls`, `id`, `sh`). It validates tool output where practical, but it cannot defend against a compromised utility on `PATH`.
 - **Quoting:** `str_quote` quotes data as one POSIX shell word. It does not validate the data and does not make arbitrary text safe in any context other than a single shell word; never pass untrusted data through `eval`.
 - **Randomness:** `num_randomize` is based on the `awk` PRNG seeded with the time of day and a child-shell PID. It is not cryptographic; do not use it for keys, tokens, nonces or other secrets.
 - **Plain-text check:** `fs_is_plain_text` inspects only the first 4096 bytes and is not a complete binary/malware detector. It follows symlinks and has a TOCTOU window between the regular-file test and reading the file; protect the containing directory when atomicity matters.
@@ -621,7 +644,7 @@ The case-mapping data embedded in `src/case_data.sh` and in the generated `poshl
 - `fs_is_world_writable` checks the others-write mode bit only, through `command ls -ldL`. It does not detect ACLs, read-only mounts or immutable attributes, has a TOCTOU window, and reports an `ls` failure with a diagnostic and status `1`. `ls` is a POSIX utility; its memory safety is the tool's responsibility.
 - `fs_is_owned_by_current_user` compares the numeric owner field of `ls -nldL` with the effective UID from `id -u`. It follows symlinks and returns `1` silently for a missing path, a dangling symlink or another type. ACLs, mount options and TOCTOU are out of scope; an `ls`/`id` failure is diagnosed as `1`.
 - `fs_mode_allows` checks mode bits for `user`/`group`/`other` and `r`/`w`/`x`. For `x`, `x`, `s` and `t` count; `S`/`T` do not. ACLs, mounts and TOCTOU are out of scope. `fs_is_world_writable` is the `other w` case.
-- The mode checks (`fs_is_world_writable`, `fs_is_owned_by_current_user`, `fs_mode_allows`) parse the first field of `ls -nldL`/`ls -ldL`. POSIX warns that the `ls -l` mode field may contain implementation-defined file types and permission extensions, so decisions based on it are not portable in general. POSHLI reads only the first 10 mode characters (ignoring the optional alternate-access-method flag such as `+`), accepts only the standard POSIX characters, and fails closed with a diagnostic on any unrecognised output.
+- The mode checks (`fs_is_world_writable`, `fs_is_owned_by_current_user`, `fs_mode_allows`) parse the first field of `ls -nldL`/`ls -ldL`. POSIX warns that the `ls -l` mode field may contain implementation-defined file types and permission extensions, so decisions based on it are not portable in general. Poshli reads only the first 10 mode characters (ignoring the optional alternate-access-method flag such as `+`), accepts only the standard POSIX characters, and fails closed with a diagnostic on any unrecognised output.
 - `ls` and `id` remain POSIX utilities; their memory safety is the tools' responsibility. BusyBox builds that resolve them as applets may ignore the PATH shims, so those forced test branches are documented `[SKIP]` entries.
 
 ---
@@ -630,7 +653,7 @@ The case-mapping data embedded in `src/case_data.sh` and in the generated `poshl
 
 SPDX-License-Identifier: `LGPL-3.0-only`
 
-POSHLI is free software; you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation, version **3 of the License only**. See [LICENSE](LICENSE) for the full license text.
+Poshli is free software; you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation, version **3 of the License only**. See [LICENSE](LICENSE) for the full license text.
 
 ### Unicode Character Database
 
@@ -687,10 +710,10 @@ use or other dealings in these Data Files or Software without prior
 written authorization of the copyright holder.
 ```
 
-### Using POSHLI in other programs
+### Using Poshli in other programs
 
-POSHLI is a shell function library that a script loads with the POSIX dot (`.`) command, effectively combining the caller's script with the library at runtime. The GNU LGPL permits this kind of use in proprietary as well as free programs, provided you comply with the LGPL notice and source-provision requirements for the library itself.
+Poshli is a shell function library that a script loads with the POSIX dot (`.`) command, effectively combining the caller's script with the library at runtime. The GNU LGPL permits this kind of use in proprietary as well as free programs, provided you comply with the LGPL notice and source-provision requirements for the library itself.
 
-The LGPL's terminology ("Application", "Combined Work", "linking") was written primarily for compiled and dynamically-linked libraries. Loading a shell library with `.` / `source` is not exactly dynamic linking in the technical sense, but it is the idiomatic way to combine a shell script with a reusable library. If you distribute a program that incorporates POSHLI in this way, the LGPL requires you to give recipients the means to replace POSHLI with a modified version and to provide them with POSHLI's source code and license text.
+The LGPL's terminology ("Application", "Combined Work", "linking") was written primarily for compiled and dynamically-linked libraries. Loading a shell library with `.` / `source` is not exactly dynamic linking in the technical sense, but it is the idiomatic way to combine a shell script with a reusable library. If you distribute a program that incorporates Poshli in this way, the LGPL requires you to give recipients the means to replace Poshli with a modified version and to provide them with Poshli's source code and license text.
 
 No additional restrictions are imposed on your own code beyond what the LGPL itself requires.

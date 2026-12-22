@@ -1,10 +1,10 @@
 #!/bin/sh
 #
-# POSHLI - Master test runner executing all test suites
+# Poshli - Master test runner executing all test suites
 #
 # SPDX-License-Identifier: LGPL-3.0-only
 # Copyright (C) Taodar
-# This file is part of POSHLI. See LICENSE for the full license text.
+# This file is part of Poshli. See LICENSE for the full license text.
 #
 
 TEST_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -24,7 +24,7 @@ _try=0
 while ! mkdir "$SUITE_DIR" 2>/dev/null; do
 	_try=$((_try + 1))
 	[ "$_try" -lt 100 ] || {
-		printf 'poshli run_all: cannot create private suite directory\n' >&2
+		printf 'Poshli run_all: cannot create private suite directory\n' >&2
 		exit 1
 	}
 	SUITE_DIR="${TMPDIR:-/tmp}/poshli_suite.$$.$_try"
@@ -57,7 +57,7 @@ run_suite() {
 }
 
 printf '========================================\n'
-printf '        POSHLI TEST SUITE EXECUTION     \n'
+printf '       Poshli TEST SUITE EXECUTION     \n'
 printf '========================================\n'
 
 STATUS=0

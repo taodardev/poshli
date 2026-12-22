@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: LGPL-3.0-only
 # Copyright (C) Taodar
-# This file is part of POSHLI. See LICENSE for the full license text.
+# This file is part of Poshli. See LICENSE for the full license text.
 #
 # Example: Base64 encode and decode to a file (binary-safe, no $(...)).
 
@@ -16,11 +16,11 @@ workdir="$tmpbase/poshli-base64-example.$$"
 mkdir "$workdir" || exit 1
 trap 'rm -rf "$workdir"' 0 HUP INT TERM
 
-encoded=$(encoding_base64_encode "hello POSHLI") || exit 1
+encoded=$(encoding_base64_encode "hello Poshli") || exit 1
 printf 'encoded: %s\n' "$encoded"
 encoding_base64_decode "$encoded" > "$workdir/decoded.txt" || exit 1
 decoded=$(cat "$workdir/decoded.txt") || exit 1
-if [ "$decoded" != "hello POSHLI" ]; then
+if [ "$decoded" != "hello Poshli" ]; then
 	printf 'round trip failed\n' >&2
 	exit 1
 fi

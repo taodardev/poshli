@@ -1,11 +1,11 @@
 # shellcheck shell=sh
 #
-#  POSHLI - POSIX Shell Library
+#  Poshli - POSIX Shell Library
 #  Runtime environment support module
 #
 #  SPDX-License-Identifier: LGPL-3.0-only
 #  Copyright (C) Taodar
-#  This file is part of POSHLI. See LICENSE for the full license text.
+#  This file is part of Poshli. See LICENSE for the full license text.
 #
 
 #	Guard for direct sourcing under set -a: in the bundle the global
@@ -108,7 +108,7 @@ system_tmpdir() {
 	case $_poshli_system_tmpdir_path in
 	/*) ;;
 	*)
-		printf 'poshli: system_tmpdir: TMPDIR must be an absolute path\n' >&2
+		printf 'Poshli: system_tmpdir: TMPDIR must be an absolute path\n' >&2
 		unset _poshli_system_tmpdir_path
 		return 1
 		;;
@@ -120,7 +120,7 @@ system_tmpdir() {
 	case $_poshli_system_tmpdir_path in
 	*'
 '*|*"$_POSHLI_SYSTEM_CR"*)
-		printf 'poshli: system_tmpdir: TMPDIR contains a line break\n' >&2
+		printf 'Poshli: system_tmpdir: TMPDIR contains a line break\n' >&2
 		unset _poshli_system_tmpdir_path
 		return 1
 		;;
@@ -131,13 +131,13 @@ system_tmpdir() {
 	if [ ! -d "$_poshli_system_tmpdir_path" ] ||
 		[ ! -w "$_poshli_system_tmpdir_path" ] ||
 		[ ! -x "$_poshli_system_tmpdir_path" ]; then
-		printf 'poshli: system_tmpdir: no usable temporary directory\n' >&2
+		printf 'Poshli: system_tmpdir: no usable temporary directory\n' >&2
 		unset _poshli_system_tmpdir_path
 		return 1
 	fi
 
 	if ! printf '%s\n' "$_poshli_system_tmpdir_path"; then
-		printf 'poshli: system_tmpdir: could not write result\n' >&2
+		printf 'Poshli: system_tmpdir: could not write result\n' >&2
 		unset _poshli_system_tmpdir_path
 		return 1
 	fi

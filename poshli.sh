@@ -1,10 +1,10 @@
 #!/bin/sh
 #
-# POSHLI
+# Poshli
 #
 # SPDX-License-Identifier: LGPL-3.0-only AND Unicode-DFS-2016
 # Copyright (C) Taodar
-# This file is part of POSHLI. See LICENSE for the full license text.
+# This file is part of Poshli. See LICENSE for the full license text.
 #
 # This bundle contains Unicode case mapping data derived from the Unicode
 # Character Database, Unicode 15.0.0. Unicode data copyright (C) 1991-2022
@@ -133,18 +133,18 @@ num_to_decimal() {
 	_poshli_num_to_decimal_status=$?
 
 	if [ "$_poshli_num_to_decimal_status" -eq 3 ]; then
-		printf 'poshli: num_to_decimal: value out of range (0..2147483647)\n' >&2
+		printf 'Poshli: num_to_decimal: value out of range (0..2147483647)\n' >&2
 		unset _poshli_num_to_decimal_base _poshli_num_to_decimal_digits _poshli_num_to_decimal_out _poshli_num_to_decimal_status
 		return 1
 	fi
 	if [ "$_poshli_num_to_decimal_status" -ne 0 ] || ! num_is_natural "$_poshli_num_to_decimal_out"; then
-		printf 'poshli: num_to_decimal: could not convert value\n' >&2
+		printf 'Poshli: num_to_decimal: could not convert value\n' >&2
 		unset _poshli_num_to_decimal_base _poshli_num_to_decimal_digits _poshli_num_to_decimal_out _poshli_num_to_decimal_status
 		return 1
 	fi
 
 	printf '%s\n' "$_poshli_num_to_decimal_out" || {
-		printf 'poshli: num_to_decimal: could not write result\n' >&2
+		printf 'Poshli: num_to_decimal: could not write result\n' >&2
 		unset _poshli_num_to_decimal_base _poshli_num_to_decimal_digits _poshli_num_to_decimal_out _poshli_num_to_decimal_status
 		return 1
 	}
@@ -179,12 +179,12 @@ num_randomize() {
 	_poshli_num_randomize_status=$?
 
 	if [ "$_poshli_num_randomize_status" -eq 3 ]; then
-		printf 'poshli: num_randomize: limit out of range (1..2147483647)\n' >&2
+		printf 'Poshli: num_randomize: limit out of range (1..2147483647)\n' >&2
 		unset _poshli_num_randomize_out _poshli_num_randomize_status _poshli_num_randomize_pid
 		return 1
 	fi
 	if [ "$_poshli_num_randomize_status" -ne 0 ] || ! num_is_natural "$_poshli_num_randomize_out"; then
-		printf 'poshli: num_randomize: could not generate a random number\n' >&2
+		printf 'Poshli: num_randomize: could not generate a random number\n' >&2
 		unset _poshli_num_randomize_out _poshli_num_randomize_status _poshli_num_randomize_pid
 		return 1
 	fi
@@ -200,19 +200,19 @@ num_randomize() {
 num_scale_decimal() {
 	[ $# -ge 2 ] || return 2
 	if [ ${#1} -gt 4096 ]; then
-		printf 'poshli: num_scale_decimal: value too long\n' >&2
+		printf 'Poshli: num_scale_decimal: value too long\n' >&2
 		return 1
 	fi
 	if [ ${#2} -gt 64 ]; then
-		printf 'poshli: num_scale_decimal: decimal places too long\n' >&2
+		printf 'Poshli: num_scale_decimal: decimal places too long\n' >&2
 		return 1
 	fi
 	num_is_number "$1" || {
-		printf 'poshli: num_scale_decimal: invalid value\n' >&2
+		printf 'Poshli: num_scale_decimal: invalid value\n' >&2
 		return 1
 	}
 	num_is_natural "$2" || {
-		printf 'poshli: num_scale_decimal: invalid decimal places\n' >&2
+		printf 'Poshli: num_scale_decimal: invalid decimal places\n' >&2
 		return 1
 	}
 
@@ -224,7 +224,7 @@ num_scale_decimal() {
 	esac
 	if [ ${#_poshli_num_scale_decimal_places} -gt 2 ] ||
 		[ "$_poshli_num_scale_decimal_places" -gt 18 ]; then
-		printf 'poshli: num_scale_decimal: invalid decimal places\n' >&2
+		printf 'Poshli: num_scale_decimal: invalid decimal places\n' >&2
 		unset _poshli_num_scale_decimal_places
 		return 1
 	fi
@@ -273,7 +273,7 @@ num_scale_decimal() {
 	done
 	case $_poshli_num_scale_decimal_rest in
 		*[!0]*)
-			printf 'poshli: num_scale_decimal: value is not exactly representable\n' >&2
+			printf 'Poshli: num_scale_decimal: value is not exactly representable\n' >&2
 			unset _poshli_num_scale_decimal_places _poshli_num_scale_decimal_value \
 				_poshli_num_scale_decimal_sign _poshli_num_scale_decimal_integer \
 				_poshli_num_scale_decimal_fraction _poshli_num_scale_decimal_keep \
@@ -296,7 +296,7 @@ num_scale_decimal() {
 	fi
 
 	printf '%s\n' "$_poshli_num_scale_decimal_result" || {
-		printf 'poshli: num_scale_decimal: could not write result\n' >&2
+		printf 'Poshli: num_scale_decimal: could not write result\n' >&2
 		unset _poshli_num_scale_decimal_places _poshli_num_scale_decimal_value \
 			_poshli_num_scale_decimal_sign _poshli_num_scale_decimal_integer \
 			_poshli_num_scale_decimal_fraction _poshli_num_scale_decimal_keep \
@@ -362,15 +362,15 @@ num_in_range() {
 num_clamp() {
 	[ $# -ge 3 ] || return 2
 	num_is_integer "$1" || {
-		printf 'poshli: num_clamp: invalid value\n' >&2
+		printf 'Poshli: num_clamp: invalid value\n' >&2
 		return 1
 	}
 	num_is_integer "$2" || {
-		printf 'poshli: num_clamp: invalid value\n' >&2
+		printf 'Poshli: num_clamp: invalid value\n' >&2
 		return 1
 	}
 	num_is_integer "$3" || {
-		printf 'poshli: num_clamp: invalid value\n' >&2
+		printf 'Poshli: num_clamp: invalid value\n' >&2
 		return 1
 	}
 
@@ -407,25 +407,25 @@ num_clamp() {
 		}' 2>/dev/null)
 	_poshli_num_clamp_status=$?
 	if [ "$_poshli_num_clamp_status" -ne 0 ]; then
-		printf 'poshli: num_clamp: could not compare values\n' >&2
+		printf 'Poshli: num_clamp: could not compare values\n' >&2
 		unset _poshli_num_clamp_result _poshli_num_clamp_status
 		return 1
 	fi
 	case $_poshli_num_clamp_result in
 		INVALID)
-			printf 'poshli: num_clamp: invalid bounds\n' >&2
+			printf 'Poshli: num_clamp: invalid bounds\n' >&2
 			unset _poshli_num_clamp_result _poshli_num_clamp_status
 			return 1
 			;;
 	esac
 	if ! num_is_integer "$_poshli_num_clamp_result"; then
-		printf 'poshli: num_clamp: could not compare values\n' >&2
+		printf 'Poshli: num_clamp: could not compare values\n' >&2
 		unset _poshli_num_clamp_result _poshli_num_clamp_status
 		return 1
 	fi
 
 	printf '%s\n' "$_poshli_num_clamp_result" || {
-		printf 'poshli: num_clamp: could not write result\n' >&2
+		printf 'Poshli: num_clamp: could not write result\n' >&2
 		unset _poshli_num_clamp_result _poshli_num_clamp_status
 		return 1
 	}
@@ -438,20 +438,20 @@ num_muldiv() {
 	case $4 in
 		trunc|floor|ceil|round) ;;
 		*)
-			printf 'poshli: num_muldiv: invalid mode\n' >&2
+			printf 'Poshli: num_muldiv: invalid mode\n' >&2
 			return 1
 			;;
 	esac
 	num_is_integer "$1" || {
-		printf 'poshli: num_muldiv: invalid input\n' >&2
+		printf 'Poshli: num_muldiv: invalid input\n' >&2
 		return 1
 	}
 	num_is_integer "$2" || {
-		printf 'poshli: num_muldiv: invalid input\n' >&2
+		printf 'Poshli: num_muldiv: invalid input\n' >&2
 		return 1
 	}
 	num_is_integer "$3" || {
-		printf 'poshli: num_muldiv: invalid input\n' >&2
+		printf 'Poshli: num_muldiv: invalid input\n' >&2
 		return 1
 	}
 
@@ -488,40 +488,40 @@ num_muldiv() {
 	case $_poshli_num_muldiv_status in
 		0) ;;
 		3)
-			printf 'poshli: num_muldiv: operand out of range\n' >&2
+			printf 'Poshli: num_muldiv: operand out of range\n' >&2
 			unset _poshli_num_muldiv_out _poshli_num_muldiv_status
 			return 1
 			;;
 		4)
-			printf 'poshli: num_muldiv: product out of range\n' >&2
+			printf 'Poshli: num_muldiv: product out of range\n' >&2
 			unset _poshli_num_muldiv_out _poshli_num_muldiv_status
 			return 1
 			;;
 		5)
-			printf 'poshli: num_muldiv: result out of range\n' >&2
+			printf 'Poshli: num_muldiv: result out of range\n' >&2
 			unset _poshli_num_muldiv_out _poshli_num_muldiv_status
 			return 1
 			;;
 		6)
-			printf 'poshli: num_muldiv: invalid mode\n' >&2
+			printf 'Poshli: num_muldiv: invalid mode\n' >&2
 			unset _poshli_num_muldiv_out _poshli_num_muldiv_status
 			return 1
 			;;
 		*)
-			printf 'poshli: num_muldiv: could not compute\n' >&2
+			printf 'Poshli: num_muldiv: could not compute\n' >&2
 			unset _poshli_num_muldiv_out _poshli_num_muldiv_status
 			return 1
 			;;
 	esac
 
 	if ! num_is_integer "$_poshli_num_muldiv_out"; then
-		printf 'poshli: num_muldiv: could not compute\n' >&2
+		printf 'Poshli: num_muldiv: could not compute\n' >&2
 		unset _poshli_num_muldiv_out _poshli_num_muldiv_status
 		return 1
 	fi
 
 	printf '%s\n' "$_poshli_num_muldiv_out" || {
-		printf 'poshli: num_muldiv: could not write result\n' >&2
+		printf 'Poshli: num_muldiv: could not write result\n' >&2
 		unset _poshli_num_muldiv_out _poshli_num_muldiv_status
 		return 1
 	}
@@ -585,7 +585,7 @@ fs_is_symlink() {
 fs_is_plain_text() {
 	[ $# -ge 1 ] || return 2
 	if [ ! -f "$1" ] || [ ! -r "$1" ]; then
-		printf 'poshli: fs_is_plain_text: could not read file\n' >&2
+		printf 'Poshli: fs_is_plain_text: could not read file\n' >&2
 		return 1
 	fi
 
@@ -594,13 +594,13 @@ fs_is_plain_text() {
 	_poshli_fs_is_plain_text_raw=$(LC_ALL=C od -A n -v -t u1 -N 4096 "$1" 2>/dev/null)
 	_poshli_fs_is_plain_text_status=$?
 	if [ "$_poshli_fs_is_plain_text_status" -ne 0 ]; then
-		printf 'poshli: fs_is_plain_text: could not read file\n' >&2
+		printf 'Poshli: fs_is_plain_text: could not read file\n' >&2
 		unset _poshli_fs_is_plain_text_raw _poshli_fs_is_plain_text_status
 		return 1
 	fi
 
 	if [ -s "$1" ] && [ -z "$_poshli_fs_is_plain_text_raw" ]; then
-		printf 'poshli: fs_is_plain_text: could not read file\n' >&2
+		printf 'Poshli: fs_is_plain_text: could not read file\n' >&2
 		unset _poshli_fs_is_plain_text_raw _poshli_fs_is_plain_text_status
 		return 1
 	fi
@@ -661,7 +661,7 @@ fs_is_plain_text() {
 	_poshli_fs_is_plain_text_status=$?
 
 	if [ "$_poshli_fs_is_plain_text_status" -ne 0 ]; then
-		printf 'poshli: fs_is_plain_text: could not validate content\n' >&2
+		printf 'Poshli: fs_is_plain_text: could not validate content\n' >&2
 		unset _poshli_fs_is_plain_text_raw _poshli_fs_is_plain_text_status _poshli_fs_is_plain_text_result
 		return 1
 	fi
@@ -676,7 +676,7 @@ fs_is_plain_text() {
 			return 1
 			;;
 		*)
-			printf 'poshli: fs_is_plain_text: could not validate content\n' >&2
+			printf 'Poshli: fs_is_plain_text: could not validate content\n' >&2
 			unset _poshli_fs_is_plain_text_raw _poshli_fs_is_plain_text_status _poshli_fs_is_plain_text_result
 			return 1
 			;;
@@ -691,7 +691,7 @@ fs_is_world_writable() {
 	_poshli_fs_is_world_writable_out=$(LC_ALL=C command ls -ldL "$1" 2>/dev/null)
 	_poshli_fs_is_world_writable_status=$?
 	if [ "$_poshli_fs_is_world_writable_status" -ne 0 ]; then
-		printf 'poshli: fs_is_world_writable: could not read file mode\n' >&2
+		printf 'Poshli: fs_is_world_writable: could not read file mode\n' >&2
 		unset _poshli_fs_is_world_writable_out _poshli_fs_is_world_writable_status
 		return 1
 	fi
@@ -701,7 +701,7 @@ fs_is_world_writable() {
 		[-dlbcps][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT])
 			;;
 		*)
-			printf 'poshli: fs_is_world_writable: could not read file mode\n' >&2
+			printf 'Poshli: fs_is_world_writable: could not read file mode\n' >&2
 			unset _poshli_fs_is_world_writable_out _poshli_fs_is_world_writable_status \
 				_poshli_fs_is_world_writable_mode
 			return 1
@@ -729,13 +729,13 @@ fs_is_owned_by_current_user() {
 	_poshli_fs_is_owned_by_current_user_uid=$(command id -u 2>/dev/null)
 	_poshli_fs_is_owned_by_current_user_status=$?
 	if [ "$_poshli_fs_is_owned_by_current_user_status" -ne 0 ]; then
-		printf 'poshli: fs_is_owned_by_current_user: could not read user id\n' >&2
+		printf 'Poshli: fs_is_owned_by_current_user: could not read user id\n' >&2
 		unset _poshli_fs_is_owned_by_current_user_uid _poshli_fs_is_owned_by_current_user_status
 		return 1
 	fi
 	case $_poshli_fs_is_owned_by_current_user_uid in
 		"" | *[!0123456789]*)
-			printf 'poshli: fs_is_owned_by_current_user: could not read user id\n' >&2
+			printf 'Poshli: fs_is_owned_by_current_user: could not read user id\n' >&2
 			unset _poshli_fs_is_owned_by_current_user_uid _poshli_fs_is_owned_by_current_user_status
 			return 1
 			;;
@@ -744,7 +744,7 @@ fs_is_owned_by_current_user() {
 	_poshli_fs_is_owned_by_current_user_line=$(LC_ALL=C command ls -nldL "$1" 2>/dev/null)
 	_poshli_fs_is_owned_by_current_user_status=$?
 	if [ "$_poshli_fs_is_owned_by_current_user_status" -ne 0 ]; then
-		printf 'poshli: fs_is_owned_by_current_user: could not read file owner\n' >&2
+		printf 'Poshli: fs_is_owned_by_current_user: could not read file owner\n' >&2
 		unset _poshli_fs_is_owned_by_current_user_uid _poshli_fs_is_owned_by_current_user_status \
 			_poshli_fs_is_owned_by_current_user_line
 		return 1
@@ -755,14 +755,14 @@ fs_is_owned_by_current_user() {
 	)
 	_poshli_fs_is_owned_by_current_user_status=$?
 	if [ "$_poshli_fs_is_owned_by_current_user_status" -ne 0 ]; then
-		printf 'poshli: fs_is_owned_by_current_user: could not read file owner\n' >&2
+		printf 'Poshli: fs_is_owned_by_current_user: could not read file owner\n' >&2
 		unset _poshli_fs_is_owned_by_current_user_uid _poshli_fs_is_owned_by_current_user_status \
 			_poshli_fs_is_owned_by_current_user_line _poshli_fs_is_owned_by_current_user_owner
 		return 1
 	fi
 	case $_poshli_fs_is_owned_by_current_user_owner in
 		"" | *[!0123456789]*)
-			printf 'poshli: fs_is_owned_by_current_user: could not read file owner\n' >&2
+			printf 'Poshli: fs_is_owned_by_current_user: could not read file owner\n' >&2
 			unset _poshli_fs_is_owned_by_current_user_uid _poshli_fs_is_owned_by_current_user_status \
 				_poshli_fs_is_owned_by_current_user_line _poshli_fs_is_owned_by_current_user_owner
 			return 1
@@ -784,14 +784,14 @@ fs_mode_allows() {
 	case $2 in
 		user|group|other) ;;
 		*)
-			printf 'poshli: fs_mode_allows: invalid class\n' >&2
+			printf 'Poshli: fs_mode_allows: invalid class\n' >&2
 			return 1
 			;;
 	esac
 	case $3 in
 		r|w|x) ;;
 		*)
-			printf 'poshli: fs_mode_allows: invalid permission\n' >&2
+			printf 'Poshli: fs_mode_allows: invalid permission\n' >&2
 			return 1
 			;;
 	esac
@@ -801,7 +801,7 @@ fs_mode_allows() {
 	_poshli_fs_mode_allows_line=$(LC_ALL=C command ls -ldL "$1" 2>/dev/null)
 	_poshli_fs_mode_allows_status=$?
 	if [ "$_poshli_fs_mode_allows_status" -ne 0 ]; then
-		printf 'poshli: fs_mode_allows: could not read file mode\n' >&2
+		printf 'Poshli: fs_mode_allows: could not read file mode\n' >&2
 		unset _poshli_fs_mode_allows_line _poshli_fs_mode_allows_status
 		return 1
 	fi
@@ -810,7 +810,7 @@ fs_mode_allows() {
 		[-dlbcps][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT][-rwxsStT])
 			;;
 		*)
-			printf 'poshli: fs_mode_allows: could not read file mode\n' >&2
+			printf 'Poshli: fs_mode_allows: could not read file mode\n' >&2
 			unset _poshli_fs_mode_allows_line _poshli_fs_mode_allows_status \
 				_poshli_fs_mode_allows_mode
 			return 1
@@ -877,7 +877,7 @@ system_tmpdir() {
 	case $_poshli_system_tmpdir_path in
 	/*) ;;
 	*)
-		printf 'poshli: system_tmpdir: TMPDIR must be an absolute path\n' >&2
+		printf 'Poshli: system_tmpdir: TMPDIR must be an absolute path\n' >&2
 		unset _poshli_system_tmpdir_path
 		return 1
 		;;
@@ -886,7 +886,7 @@ system_tmpdir() {
 	case $_poshli_system_tmpdir_path in
 	*'
 '*|*"$_POSHLI_SYSTEM_CR"*)
-		printf 'poshli: system_tmpdir: TMPDIR contains a line break\n' >&2
+		printf 'Poshli: system_tmpdir: TMPDIR contains a line break\n' >&2
 		unset _poshli_system_tmpdir_path
 		return 1
 		;;
@@ -895,13 +895,13 @@ system_tmpdir() {
 	if [ ! -d "$_poshli_system_tmpdir_path" ] ||
 		[ ! -w "$_poshli_system_tmpdir_path" ] ||
 		[ ! -x "$_poshli_system_tmpdir_path" ]; then
-		printf 'poshli: system_tmpdir: no usable temporary directory\n' >&2
+		printf 'Poshli: system_tmpdir: no usable temporary directory\n' >&2
 		unset _poshli_system_tmpdir_path
 		return 1
 	fi
 
 	if ! printf '%s\n' "$_poshli_system_tmpdir_path"; then
-		printf 'poshli: system_tmpdir: could not write result\n' >&2
+		printf 'Poshli: system_tmpdir: could not write result\n' >&2
 		unset _poshli_system_tmpdir_path
 		return 1
 	fi
@@ -2434,7 +2434,7 @@ str_trim_right() {
 
 _poshli_str_case_map() {
 	if [ -z "${_POSHLI_CASE_LOADED+x}" ]; then
-		printf '%s\n' "poshli: str_$1: case mapping data not loaded (source src/case_data.sh)" >&2
+		printf '%s\n' "Poshli: str_$1: case mapping data not loaded (source src/case_data.sh)" >&2
 		return 1
 	fi
 	case "$1" in
@@ -2447,7 +2447,7 @@ _poshli_str_case_map() {
 	esac
 	_poshli_str_case_map_od=$(printf '%s' "$2" | LC_ALL=C od -A n -v -t u1) || {
 		unset _poshli_str_case_map_table _poshli_str_case_map_od
-		printf '%s\n' "poshli: str_$1: could not read input bytes" >&2
+		printf '%s\n' "Poshli: str_$1: could not read input bytes" >&2
 		return 1
 	}
 	_poshli_str_case_map_out=$(
@@ -2573,9 +2573,9 @@ _poshli_str_case_map() {
 	if [ "$_poshli_str_case_map_status" -ne 0 ]; then
 		unset _poshli_str_case_map_table _poshli_str_case_map_out _poshli_str_case_map_od
 		if [ "$_poshli_str_case_map_status" -eq 2 ]; then
-			printf '%s\n' "poshli: str_$1: could not read input bytes" >&2
+			printf '%s\n' "Poshli: str_$1: could not read input bytes" >&2
 		else
-			printf '%s\n' "poshli: str_$1: input is not valid UTF-8" >&2
+			printf '%s\n' "Poshli: str_$1: input is not valid UTF-8" >&2
 		fi
 		unset _poshli_str_case_map_status
 		return 1
@@ -2635,7 +2635,7 @@ str_len() {
 	fi
 	_poshli_str_len_od=$(printf '%s' "$1" | LC_ALL=C od -A n -v -t u1) || {
 		unset _poshli_str_len_od
-		printf '%s\n' "poshli: str_len: could not read input bytes" >&2
+		printf '%s\n' "Poshli: str_len: could not read input bytes" >&2
 		return 1
 	}
 	_poshli_str_len_out=$(printf '%s\n' "$_poshli_str_len_od" | LC_ALL=C awk '
@@ -2731,13 +2731,13 @@ str_len() {
 		}
 	') || {
 		unset _poshli_str_len_od _poshli_str_len_out
-		printf '%s\n' "poshli: str_len: could not count code points" >&2
+		printf '%s\n' "Poshli: str_len: could not count code points" >&2
 		return 1
 	}
 	case "$_poshli_str_len_out" in
 	INVALID)
 		unset _poshli_str_len_od _poshli_str_len_out
-		printf '%s\n' "poshli: str_len: input is not valid UTF-8" >&2
+		printf '%s\n' "Poshli: str_len: input is not valid UTF-8" >&2
 		return 1
 		;;
 	esac
@@ -2756,23 +2756,23 @@ str_len_bytes() {
 	fi
 	_poshli_str_len_bytes_count=$(printf '%s' "$1" | LC_ALL=C wc -c) || {
 		unset _poshli_str_len_bytes_count
-		printf '%s\n' "poshli: str_len_bytes: could not count bytes" >&2
+		printf '%s\n' "Poshli: str_len_bytes: could not count bytes" >&2
 		return 1
 	}
 	if [ -z "$_poshli_str_len_bytes_count" ]; then
 		unset _poshli_str_len_bytes_count
-		printf '%s\n' "poshli: str_len_bytes: could not count bytes" >&2
+		printf '%s\n' "Poshli: str_len_bytes: could not count bytes" >&2
 		return 1
 	fi
 	_poshli_str_len_bytes_result=$(printf '%s' "$_poshli_str_len_bytes_count" | LC_ALL=C awk '{print $1}') || {
 		unset _poshli_str_len_bytes_count _poshli_str_len_bytes_result
-		printf '%s\n' "poshli: str_len_bytes: could not normalize byte count" >&2
+		printf '%s\n' "Poshli: str_len_bytes: could not normalize byte count" >&2
 		return 1
 	}
 	case $_poshli_str_len_bytes_result in
 	'' | *[!0123456789]*)
 		unset _poshli_str_len_bytes_count _poshli_str_len_bytes_result
-		printf '%s\n' "poshli: str_len_bytes: could not normalize byte count" >&2
+		printf '%s\n' "Poshli: str_len_bytes: could not normalize byte count" >&2
 		return 1
 		;;
 	esac
@@ -2824,7 +2824,7 @@ str_repeat() {
 	'' | *[!0123456789]*) return 1 ;;
 	esac
 	if [ ${#2} -gt 64 ]; then
-		printf 'poshli: str_repeat: count too long\n' >&2
+		printf 'Poshli: str_repeat: count too long\n' >&2
 		return 1
 	fi
 	_poshli_str_repeat_count=$2
@@ -2832,13 +2832,13 @@ str_repeat() {
 	[ -n "$_poshli_str_repeat_count" ] || _poshli_str_repeat_count=0
 	case "$_poshli_str_repeat_count" in
 	???????*)
-		printf 'poshli: str_repeat: count out of range (0..100000)\n' >&2
+		printf 'Poshli: str_repeat: count out of range (0..100000)\n' >&2
 		unset _poshli_str_repeat_count
 		return 1
 		;;
 	esac
 	if [ "$_poshli_str_repeat_count" -gt 100000 ]; then
-		printf 'poshli: str_repeat: count out of range (0..100000)\n' >&2
+		printf 'Poshli: str_repeat: count out of range (0..100000)\n' >&2
 		unset _poshli_str_repeat_count
 		return 1
 	fi

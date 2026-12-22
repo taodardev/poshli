@@ -1,10 +1,10 @@
 #!/bin/sh
 #
-#  POSHLI - checkbashisms gate
+#  Poshli - checkbashisms gate
 #
 #  SPDX-License-Identifier: LGPL-3.0-only
 #  Copyright (C) Taodar
-#  This file is part of POSHLI. See LICENSE for the full license text.
+#  This file is part of Poshli. See LICENSE for the full license text.
 #
 #  Runs checkbashisms over the sources, the bundle, the tests and the shims,
 #  and accepts only the known false positives listed in the filter below:
@@ -86,7 +86,7 @@ awk '
 			body == "\t\t\"\" | . | *[!0123456789.]* | *.*.*) return 1 ;;")
 			return 1
 		if (header ~ /^possible bashism in (src\/str\.sh|poshli\.sh) line [0-9]+ \(should be '"'"'\.'"'"', not '"'"'source'"'"'\):$/ &&
-			body == "\t\tprintf '"'"'%s\\n'"'"' \"poshli: str_$1: case mapping data not loaded (source src/case_data.sh)\" >&2")
+			body == "\t\tprintf '"'"'%s\\n'"'"' \"Poshli: str_$1: case mapping data not loaded (source src/case_data.sh)\" >&2")
 			return 1
 		if (header ~ /^possible bashism in tests\/run_all\.sh line [0-9]+ \(trap with signal numbers\):$/ &&
 			body == "trap '"'"'rm -rf \"$SUITE_DIR\"'"'"' 0 1 2 3 14 15")

@@ -1,10 +1,10 @@
-# POSHLI - CI portability checks: macOS, FreeBSD and MSYS2
+# Poshli - CI portability checks: macOS, FreeBSD and MSYS2
 #
 # SPDX-License-Identifier: LGPL-3.0-only
 # Copyright (C) Taodar
-# This file is part of POSHLI. See LICENSE for the full license text.
+# This file is part of Poshli. See LICENSE for the full license text.
 
-name: POSHLI - Portability
+name: Poshli - Portability
 
 on:
   push:
@@ -31,7 +31,7 @@ jobs:
       - name: Install GNU Make
         run: brew install make
 
-      - name: Run POSHLI tests
+      - name: Run Poshli tests
         run: |
           gmake check-bundle
           gmake test
@@ -83,7 +83,7 @@ jobs:
       - name: Environment
         run: uname -a
 
-      - name: Run POSHLI tests
+      - name: Run Poshli tests
         run: |
           make check-bundle
           make test

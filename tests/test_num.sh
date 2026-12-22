@@ -1,10 +1,10 @@
 #!/bin/sh
 #
-# POSHLI - Unit tests for num.sh
+# Poshli - Unit tests for num.sh
 #
 # SPDX-License-Identifier: LGPL-3.0-only
 # Copyright (C) Taodar
-# This file is part of POSHLI. See LICENSE for the full license text.
+# This file is part of Poshli. See LICENSE for the full license text.
 #
 
 # Locate test_runner.sh and num.sh
@@ -372,13 +372,13 @@ assert_true $? "num_randomize: limit above the portable maximum is rejected"
 
 (
 	_err=$(num_randomize 2147483648 2>&1 >/dev/null)
-	[ "$_err" = "poshli: num_randomize: limit out of range (1..2147483647)" ]
+	[ "$_err" = "Poshli: num_randomize: limit out of range (1..2147483647)" ]
 )
 assert_true $? "num_randomize: out-of-range limit uses the range diagnostic"
 
 (
 	_err=$(num_randomize 999999999999999999999999999999 2>&1 >/dev/null)
-	[ "$_err" = "poshli: num_randomize: limit out of range (1..2147483647)" ]
+	[ "$_err" = "Poshli: num_randomize: limit out of range (1..2147483647)" ]
 )
 assert_true $? "num_randomize: huge limit does not leak a shell diagnostic"
 
@@ -470,10 +470,10 @@ assert_true $? "num_to_decimal: binary maximum + 1 returns 1 with empty stdout"
 assert_true $? "num_to_decimal: octal maximum + 1 returns 1 with empty stdout"
 
 _err=$(num_to_decimal "2147483648" 2>&1 >/dev/null)
-assert_eq "poshli: num_to_decimal: value out of range (0..2147483647)" "$_err" \
+assert_eq "Poshli: num_to_decimal: value out of range (0..2147483647)" "$_err" \
 	"num_to_decimal: out-of-range value uses the range diagnostic"
 _err=$(num_to_decimal "9999999999999999999999999999999999999999" 2>&1 >/dev/null)
-assert_eq "poshli: num_to_decimal: value out of range (0..2147483647)" "$_err" \
+assert_eq "Poshli: num_to_decimal: value out of range (0..2147483647)" "$_err" \
 	"num_to_decimal: huge value does not leak a shell diagnostic"
 
 # Invalid input prints nothing to stdout or stderr.
@@ -533,7 +533,7 @@ if _test_write_fail_probe; then
 	_dec_err=$(cat "$_dec_err_file")
 	rm -f "$_dec_err_file"
 	case $_dec_err in
-	*"poshli: num_to_decimal: could not write result"*) _dec_diag_ok=1 ;;
+	*"Poshli: num_to_decimal: could not write result"*) _dec_diag_ok=1 ;;
 	*) _dec_diag_ok=0 ;;
 	esac
 	assert_eq 1 "$_dec_diag_ok" "num_to_decimal: write failure reports a diagnostic"
@@ -589,13 +589,13 @@ num_scale_decimal 1 -2; assert_status 1 $? "num_scale_decimal: negative places (
 assert_eq "150" "$(num_scale_decimal 1.5 2 extra)" "num_scale_decimal: extra arguments ignored"
 
 _err=$(num_scale_decimal 1.234 2 2>&1 >/dev/null)
-assert_eq "poshli: num_scale_decimal: value is not exactly representable" "$_err" \
+assert_eq "Poshli: num_scale_decimal: value is not exactly representable" "$_err" \
 	"num_scale_decimal: inexact uses the exactness diagnostic"
 _err=$(num_scale_decimal 1.5 19 2>&1 >/dev/null)
-assert_eq "poshli: num_scale_decimal: invalid decimal places" "$_err" \
+assert_eq "Poshli: num_scale_decimal: invalid decimal places" "$_err" \
 	"num_scale_decimal: out-of-range places uses the places diagnostic"
 _err=$(num_scale_decimal x 2 2>&1 >/dev/null)
-assert_eq "poshli: num_scale_decimal: invalid value" "$_err" \
+assert_eq "Poshli: num_scale_decimal: invalid value" "$_err" \
 	"num_scale_decimal: invalid value uses the value diagnostic"
 
 # Input-length caps keep the zero-prefix canonicalization from becoming a
@@ -605,13 +605,13 @@ _scale_long=$(printf '%05000d' 0)
 num_scale_decimal "${_scale_long}.5" 2; assert_status 1 $? \
 	"num_scale_decimal: value over 4096 characters (status 1)"
 _err=$(num_scale_decimal "${_scale_long}.5" 2 2>&1 >/dev/null)
-assert_eq "poshli: num_scale_decimal: value too long" "$_err" \
+assert_eq "Poshli: num_scale_decimal: value too long" "$_err" \
 	"num_scale_decimal: value-too-long diagnostic"
 _scale_long=$(printf '%0100d' 0)
 num_scale_decimal 1.5 "$_scale_long"; assert_status 1 $? \
 	"num_scale_decimal: places over 64 characters (status 1)"
 _err=$(num_scale_decimal 1.5 "$_scale_long" 2>&1 >/dev/null)
-assert_eq "poshli: num_scale_decimal: decimal places too long" "$_err" \
+assert_eq "Poshli: num_scale_decimal: decimal places too long" "$_err" \
 	"num_scale_decimal: places-too-long diagnostic"
 _scale_long=$(printf '%04094d' 0)
 assert_eq "50" "$(num_scale_decimal "${_scale_long}.5" 2)" \
@@ -748,9 +748,9 @@ num_in_range "${_scale_long}1" 0 9; assert_status 0 $? "num_in_range: 100k-zero 
 unset _scale_long
 
 _err=$(num_clamp 1.5 0 2 2>&1 >/dev/null)
-assert_eq "poshli: num_clamp: invalid value" "$_err" "num_clamp: invalid value diagnostic"
+assert_eq "Poshli: num_clamp: invalid value" "$_err" "num_clamp: invalid value diagnostic"
 _err=$(num_clamp 5 10 0 2>&1 >/dev/null)
-assert_eq "poshli: num_clamp: invalid bounds" "$_err" "num_clamp: invalid bounds diagnostic"
+assert_eq "Poshli: num_clamp: invalid bounds" "$_err" "num_clamp: invalid bounds diagnostic"
 unset _err
 
 (
@@ -769,7 +769,7 @@ assert_status 2 $? "num_clamp: no arguments under set -u (status 2)"
 	_out=$(num_clamp 5 0 10 2>/dev/null)
 	_st=$?
 	_err=$(num_clamp 5 0 10 2>&1 >/dev/null)
-	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "poshli: num_clamp: could not compare values" ]
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ "$_err" = "Poshli: num_clamp: could not compare values" ]
 )
 assert_true $? "num_clamp: failing awk returns 1 with comparison diagnostic"
 (
@@ -847,13 +847,13 @@ num_muldiv 2147483647 2 1 trunc; assert_status 1 $? "num_muldiv: result above li
 assert_eq "2147483647" "$(num_muldiv 2147483647 2 2 floor)" "num_muldiv: floor at the result limit"
 
 _err=$(num_muldiv 1 1 0 trunc 2>&1 >/dev/null)
-assert_eq "poshli: num_muldiv: operand out of range" "$_err" "num_muldiv: operand diagnostic"
+assert_eq "Poshli: num_muldiv: operand out of range" "$_err" "num_muldiv: operand diagnostic"
 _err=$(num_muldiv 94906267 94906267 94906267 trunc 2>&1 >/dev/null)
-assert_eq "poshli: num_muldiv: product out of range" "$_err" "num_muldiv: product diagnostic"
+assert_eq "Poshli: num_muldiv: product out of range" "$_err" "num_muldiv: product diagnostic"
 _err=$(num_muldiv 100000 100000 1 trunc 2>&1 >/dev/null)
-assert_eq "poshli: num_muldiv: result out of range" "$_err" "num_muldiv: result diagnostic"
+assert_eq "Poshli: num_muldiv: result out of range" "$_err" "num_muldiv: result diagnostic"
 _err=$(num_muldiv 1 1 1 x 2>&1 >/dev/null)
-assert_eq "poshli: num_muldiv: invalid mode" "$_err" "num_muldiv: mode diagnostic"
+assert_eq "Poshli: num_muldiv: invalid mode" "$_err" "num_muldiv: mode diagnostic"
 unset _err
 
 (

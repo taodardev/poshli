@@ -1,11 +1,11 @@
 # shellcheck shell=sh
 #
-#  POSHLI - POSIX Shell Library
+#  Poshli - POSIX Shell Library
 #  Numeric validations module
 #
 #  SPDX-License-Identifier: LGPL-3.0-only
 #  Copyright (C) Taodar
-#  This file is part of POSHLI. See LICENSE for the full license text.
+#  This file is part of Poshli. See LICENSE for the full license text.
 #
 
 #	Guard for direct sourcing under set -a: in the bundle the global
@@ -171,18 +171,18 @@ num_to_decimal() {
 	_poshli_num_to_decimal_status=$?
 
 	if [ "$_poshli_num_to_decimal_status" -eq 3 ]; then
-		printf 'poshli: num_to_decimal: value out of range (0..2147483647)\n' >&2
+		printf 'Poshli: num_to_decimal: value out of range (0..2147483647)\n' >&2
 		unset _poshli_num_to_decimal_base _poshli_num_to_decimal_digits _poshli_num_to_decimal_out _poshli_num_to_decimal_status
 		return 1
 	fi
 	if [ "$_poshli_num_to_decimal_status" -ne 0 ] || ! num_is_natural "$_poshli_num_to_decimal_out"; then
-		printf 'poshli: num_to_decimal: could not convert value\n' >&2
+		printf 'Poshli: num_to_decimal: could not convert value\n' >&2
 		unset _poshli_num_to_decimal_base _poshli_num_to_decimal_digits _poshli_num_to_decimal_out _poshli_num_to_decimal_status
 		return 1
 	fi
 
 	printf '%s\n' "$_poshli_num_to_decimal_out" || {
-		printf 'poshli: num_to_decimal: could not write result\n' >&2
+		printf 'Poshli: num_to_decimal: could not write result\n' >&2
 		unset _poshli_num_to_decimal_base _poshli_num_to_decimal_digits _poshli_num_to_decimal_out _poshli_num_to_decimal_status
 		return 1
 	}
@@ -241,12 +241,12 @@ num_randomize() {
 	_poshli_num_randomize_status=$?
 
 	if [ "$_poshli_num_randomize_status" -eq 3 ]; then
-		printf 'poshli: num_randomize: limit out of range (1..2147483647)\n' >&2
+		printf 'Poshli: num_randomize: limit out of range (1..2147483647)\n' >&2
 		unset _poshli_num_randomize_out _poshli_num_randomize_status _poshli_num_randomize_pid
 		return 1
 	fi
 	if [ "$_poshli_num_randomize_status" -ne 0 ] || ! num_is_natural "$_poshli_num_randomize_out"; then
-		printf 'poshli: num_randomize: could not generate a random number\n' >&2
+		printf 'Poshli: num_randomize: could not generate a random number\n' >&2
 		unset _poshli_num_randomize_out _poshli_num_randomize_status _poshli_num_randomize_pid
 		return 1
 	fi
@@ -298,19 +298,19 @@ num_scale_decimal() {
 #
 	[ $# -ge 2 ] || return 2
 	if [ ${#1} -gt 4096 ]; then
-		printf 'poshli: num_scale_decimal: value too long\n' >&2
+		printf 'Poshli: num_scale_decimal: value too long\n' >&2
 		return 1
 	fi
 	if [ ${#2} -gt 64 ]; then
-		printf 'poshli: num_scale_decimal: decimal places too long\n' >&2
+		printf 'Poshli: num_scale_decimal: decimal places too long\n' >&2
 		return 1
 	fi
 	num_is_number "$1" || {
-		printf 'poshli: num_scale_decimal: invalid value\n' >&2
+		printf 'Poshli: num_scale_decimal: invalid value\n' >&2
 		return 1
 	}
 	num_is_natural "$2" || {
-		printf 'poshli: num_scale_decimal: invalid decimal places\n' >&2
+		printf 'Poshli: num_scale_decimal: invalid decimal places\n' >&2
 		return 1
 	}
 
@@ -326,7 +326,7 @@ num_scale_decimal() {
 	esac
 	if [ ${#_poshli_num_scale_decimal_places} -gt 2 ] ||
 		[ "$_poshli_num_scale_decimal_places" -gt 18 ]; then
-		printf 'poshli: num_scale_decimal: invalid decimal places\n' >&2
+		printf 'Poshli: num_scale_decimal: invalid decimal places\n' >&2
 		unset _poshli_num_scale_decimal_places
 		return 1
 	fi
@@ -382,7 +382,7 @@ num_scale_decimal() {
 	done
 	case $_poshli_num_scale_decimal_rest in
 		*[!0]*)
-			printf 'poshli: num_scale_decimal: value is not exactly representable\n' >&2
+			printf 'Poshli: num_scale_decimal: value is not exactly representable\n' >&2
 			unset _poshli_num_scale_decimal_places _poshli_num_scale_decimal_value \
 				_poshli_num_scale_decimal_sign _poshli_num_scale_decimal_integer \
 				_poshli_num_scale_decimal_fraction _poshli_num_scale_decimal_keep \
@@ -405,7 +405,7 @@ num_scale_decimal() {
 	fi
 
 	printf '%s\n' "$_poshli_num_scale_decimal_result" || {
-		printf 'poshli: num_scale_decimal: could not write result\n' >&2
+		printf 'Poshli: num_scale_decimal: could not write result\n' >&2
 		unset _poshli_num_scale_decimal_places _poshli_num_scale_decimal_value \
 			_poshli_num_scale_decimal_sign _poshli_num_scale_decimal_integer \
 			_poshli_num_scale_decimal_fraction _poshli_num_scale_decimal_keep \
@@ -501,15 +501,15 @@ num_clamp() {
 #
 	[ $# -ge 3 ] || return 2
 	num_is_integer "$1" || {
-		printf 'poshli: num_clamp: invalid value\n' >&2
+		printf 'Poshli: num_clamp: invalid value\n' >&2
 		return 1
 	}
 	num_is_integer "$2" || {
-		printf 'poshli: num_clamp: invalid value\n' >&2
+		printf 'Poshli: num_clamp: invalid value\n' >&2
 		return 1
 	}
 	num_is_integer "$3" || {
-		printf 'poshli: num_clamp: invalid value\n' >&2
+		printf 'Poshli: num_clamp: invalid value\n' >&2
 		return 1
 	}
 
@@ -548,25 +548,25 @@ num_clamp() {
 		}' 2>/dev/null)
 	_poshli_num_clamp_status=$?
 	if [ "$_poshli_num_clamp_status" -ne 0 ]; then
-		printf 'poshli: num_clamp: could not compare values\n' >&2
+		printf 'Poshli: num_clamp: could not compare values\n' >&2
 		unset _poshli_num_clamp_result _poshli_num_clamp_status
 		return 1
 	fi
 	case $_poshli_num_clamp_result in
 		INVALID)
-			printf 'poshli: num_clamp: invalid bounds\n' >&2
+			printf 'Poshli: num_clamp: invalid bounds\n' >&2
 			unset _poshli_num_clamp_result _poshli_num_clamp_status
 			return 1
 			;;
 	esac
 	if ! num_is_integer "$_poshli_num_clamp_result"; then
-		printf 'poshli: num_clamp: could not compare values\n' >&2
+		printf 'Poshli: num_clamp: could not compare values\n' >&2
 		unset _poshli_num_clamp_result _poshli_num_clamp_status
 		return 1
 	fi
 
 	printf '%s\n' "$_poshli_num_clamp_result" || {
-		printf 'poshli: num_clamp: could not write result\n' >&2
+		printf 'Poshli: num_clamp: could not write result\n' >&2
 		unset _poshli_num_clamp_result _poshli_num_clamp_status
 		return 1
 	}
@@ -603,20 +603,20 @@ num_muldiv() {
 	case $4 in
 		trunc|floor|ceil|round) ;;
 		*)
-			printf 'poshli: num_muldiv: invalid mode\n' >&2
+			printf 'Poshli: num_muldiv: invalid mode\n' >&2
 			return 1
 			;;
 	esac
 	num_is_integer "$1" || {
-		printf 'poshli: num_muldiv: invalid input\n' >&2
+		printf 'Poshli: num_muldiv: invalid input\n' >&2
 		return 1
 	}
 	num_is_integer "$2" || {
-		printf 'poshli: num_muldiv: invalid input\n' >&2
+		printf 'Poshli: num_muldiv: invalid input\n' >&2
 		return 1
 	}
 	num_is_integer "$3" || {
-		printf 'poshli: num_muldiv: invalid input\n' >&2
+		printf 'Poshli: num_muldiv: invalid input\n' >&2
 		return 1
 	}
 
@@ -653,40 +653,40 @@ num_muldiv() {
 	case $_poshli_num_muldiv_status in
 		0) ;;
 		3)
-			printf 'poshli: num_muldiv: operand out of range\n' >&2
+			printf 'Poshli: num_muldiv: operand out of range\n' >&2
 			unset _poshli_num_muldiv_out _poshli_num_muldiv_status
 			return 1
 			;;
 		4)
-			printf 'poshli: num_muldiv: product out of range\n' >&2
+			printf 'Poshli: num_muldiv: product out of range\n' >&2
 			unset _poshli_num_muldiv_out _poshli_num_muldiv_status
 			return 1
 			;;
 		5)
-			printf 'poshli: num_muldiv: result out of range\n' >&2
+			printf 'Poshli: num_muldiv: result out of range\n' >&2
 			unset _poshli_num_muldiv_out _poshli_num_muldiv_status
 			return 1
 			;;
 		6)
-			printf 'poshli: num_muldiv: invalid mode\n' >&2
+			printf 'Poshli: num_muldiv: invalid mode\n' >&2
 			unset _poshli_num_muldiv_out _poshli_num_muldiv_status
 			return 1
 			;;
 		*)
-			printf 'poshli: num_muldiv: could not compute\n' >&2
+			printf 'Poshli: num_muldiv: could not compute\n' >&2
 			unset _poshli_num_muldiv_out _poshli_num_muldiv_status
 			return 1
 			;;
 	esac
 
 	if ! num_is_integer "$_poshli_num_muldiv_out"; then
-		printf 'poshli: num_muldiv: could not compute\n' >&2
+		printf 'Poshli: num_muldiv: could not compute\n' >&2
 		unset _poshli_num_muldiv_out _poshli_num_muldiv_status
 		return 1
 	fi
 
 	printf '%s\n' "$_poshli_num_muldiv_out" || {
-		printf 'poshli: num_muldiv: could not write result\n' >&2
+		printf 'Poshli: num_muldiv: could not write result\n' >&2
 		unset _poshli_num_muldiv_out _poshli_num_muldiv_status
 		return 1
 	}

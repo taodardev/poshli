@@ -1,11 +1,11 @@
 # shellcheck shell=sh
 #
-#  POSHLI - POSIX Shell Library
+#  Poshli - POSIX Shell Library
 #  String manipulation and predicates module
 #
 #  SPDX-License-Identifier: LGPL-3.0-only
 #  Copyright (C) Taodar
-#  This file is part of POSHLI. See LICENSE for the full license text.
+#  This file is part of Poshli. See LICENSE for the full license text.
 #
 
 #	Guard for direct sourcing under set -a: in the bundle the global
@@ -123,7 +123,7 @@ _poshli_str_case_map() {
 #	LOWER=$(_poshli_str_case_map lower "HELLO")
 #
 	if [ -z "${_POSHLI_CASE_LOADED+x}" ]; then
-		printf '%s\n' "poshli: str_$1: case mapping data not loaded (source src/case_data.sh)" >&2
+		printf '%s\n' "Poshli: str_$1: case mapping data not loaded (source src/case_data.sh)" >&2
 		return 1
 	fi
 	case "$1" in
@@ -142,7 +142,7 @@ _poshli_str_case_map() {
 	#	failed call prints nothing.
 	_poshli_str_case_map_od=$(printf '%s' "$2" | LC_ALL=C od -A n -v -t u1) || {
 		unset _poshli_str_case_map_table _poshli_str_case_map_od
-		printf '%s\n' "poshli: str_$1: could not read input bytes" >&2
+		printf '%s\n' "Poshli: str_$1: could not read input bytes" >&2
 		return 1
 	}
 	_poshli_str_case_map_out=$(
@@ -275,9 +275,9 @@ _poshli_str_case_map() {
 	if [ "$_poshli_str_case_map_status" -ne 0 ]; then
 		unset _poshli_str_case_map_table _poshli_str_case_map_out _poshli_str_case_map_od
 		if [ "$_poshli_str_case_map_status" -eq 2 ]; then
-			printf '%s\n' "poshli: str_$1: could not read input bytes" >&2
+			printf '%s\n' "Poshli: str_$1: could not read input bytes" >&2
 		else
-			printf '%s\n' "poshli: str_$1: input is not valid UTF-8" >&2
+			printf '%s\n' "Poshli: str_$1: input is not valid UTF-8" >&2
 		fi
 		unset _poshli_str_case_map_status
 		return 1
@@ -293,7 +293,7 @@ _poshli_str_case_map() {
 str_lower() {
 #	Prints the argument converted to lowercase.
 #
-#	Applies Unicode case mapping with the generated POSHLI data:
+#	Applies Unicode case mapping with the generated Poshli data:
 #	ASCII, Latin, Greek and Cyrillic letters are mapped (any other
 #	code point with a generated mapping is converted too), code
 #	points without a mapping (emoji, CJK, symbols, punctuation,
@@ -317,7 +317,7 @@ str_upper() {
 #	Prints the argument converted to uppercase.
 #
 #	Same behavior as str_lower: Unicode case mapping with the generated
-#	POSHLI data, including the unconditional one-to-many mappings
+#	Poshli data, including the unconditional one-to-many mappings
 #	(for example U+00DF expands to SS and the result can be longer
 #	than the input). Code points without a mapping are preserved
 #	unchanged, and invalid UTF-8 prints nothing, writes a diagnostic
@@ -391,7 +391,7 @@ str_len() {
 	fi
 	_poshli_str_len_od=$(printf '%s' "$1" | LC_ALL=C od -A n -v -t u1) || {
 		unset _poshli_str_len_od
-		printf '%s\n' "poshli: str_len: could not read input bytes" >&2
+		printf '%s\n' "Poshli: str_len: could not read input bytes" >&2
 		return 1
 	}
 	_poshli_str_len_out=$(printf '%s\n' "$_poshli_str_len_od" | LC_ALL=C awk '
@@ -487,13 +487,13 @@ str_len() {
 		}
 	') || {
 		unset _poshli_str_len_od _poshli_str_len_out
-		printf '%s\n' "poshli: str_len: could not count code points" >&2
+		printf '%s\n' "Poshli: str_len: could not count code points" >&2
 		return 1
 	}
 	case "$_poshli_str_len_out" in
 	INVALID)
 		unset _poshli_str_len_od _poshli_str_len_out
-		printf '%s\n' "poshli: str_len: input is not valid UTF-8" >&2
+		printf '%s\n' "Poshli: str_len: input is not valid UTF-8" >&2
 		return 1
 		;;
 	esac
@@ -523,23 +523,23 @@ str_len_bytes() {
 	fi
 	_poshli_str_len_bytes_count=$(printf '%s' "$1" | LC_ALL=C wc -c) || {
 		unset _poshli_str_len_bytes_count
-		printf '%s\n' "poshli: str_len_bytes: could not count bytes" >&2
+		printf '%s\n' "Poshli: str_len_bytes: could not count bytes" >&2
 		return 1
 	}
 	if [ -z "$_poshli_str_len_bytes_count" ]; then
 		unset _poshli_str_len_bytes_count
-		printf '%s\n' "poshli: str_len_bytes: could not count bytes" >&2
+		printf '%s\n' "Poshli: str_len_bytes: could not count bytes" >&2
 		return 1
 	fi
 	_poshli_str_len_bytes_result=$(printf '%s' "$_poshli_str_len_bytes_count" | LC_ALL=C awk '{print $1}') || {
 		unset _poshli_str_len_bytes_count _poshli_str_len_bytes_result
-		printf '%s\n' "poshli: str_len_bytes: could not normalize byte count" >&2
+		printf '%s\n' "Poshli: str_len_bytes: could not normalize byte count" >&2
 		return 1
 	}
 	case $_poshli_str_len_bytes_result in
 	'' | *[!0123456789]*)
 		unset _poshli_str_len_bytes_count _poshli_str_len_bytes_result
-		printf '%s\n' "poshli: str_len_bytes: could not normalize byte count" >&2
+		printf '%s\n' "Poshli: str_len_bytes: could not normalize byte count" >&2
 		return 1
 		;;
 	esac
@@ -653,7 +653,7 @@ str_repeat() {
 	'' | *[!0123456789]*) return 1 ;;
 	esac
 	if [ ${#2} -gt 64 ]; then
-		printf 'poshli: str_repeat: count too long\n' >&2
+		printf 'Poshli: str_repeat: count too long\n' >&2
 		return 1
 	fi
 	_poshli_str_repeat_count=$2
@@ -663,13 +663,13 @@ str_repeat() {
 	#	before the numeric test avoids overflow on long inputs.
 	case "$_poshli_str_repeat_count" in
 	???????*)
-		printf 'poshli: str_repeat: count out of range (0..100000)\n' >&2
+		printf 'Poshli: str_repeat: count out of range (0..100000)\n' >&2
 		unset _poshli_str_repeat_count
 		return 1
 		;;
 	esac
 	if [ "$_poshli_str_repeat_count" -gt 100000 ]; then
-		printf 'poshli: str_repeat: count out of range (0..100000)\n' >&2
+		printf 'Poshli: str_repeat: count out of range (0..100000)\n' >&2
 		unset _poshli_str_repeat_count
 		return 1
 	fi

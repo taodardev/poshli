@@ -1,10 +1,10 @@
 # shellcheck shell=sh
 #
-#  POSHLI - Spike matrix runner
+#  Poshli - Spike matrix runner
 #
 #  SPDX-License-Identifier: LGPL-3.0-only
 #  Copyright (C) Taodar
-#  This file is part of POSHLI. See LICENSE for the full license text.
+#  This file is part of Poshli. See LICENSE for the full license text.
 #
 #  Runs tools/spike/roundtrip_spike.sh under every supported shell
 #  (dash, BusyBox sh, bash --posix), under an explicit C locale and under

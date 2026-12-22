@@ -1,10 +1,10 @@
 #!/bin/sh
 #
-#  POSHLI - public API inventory gate
+#  Poshli - public API inventory gate
 #
 #  SPDX-License-Identifier: LGPL-3.0-only
 #  Copyright (C) Taodar
-#  This file is part of POSHLI. See LICENSE for the full license text.
+#  This file is part of Poshli. See LICENSE for the full license text.
 #
 #  Checks the documentation against the sources. It is a CI gate, not a
 #  runtime test, because it verifies repository consistency rather than

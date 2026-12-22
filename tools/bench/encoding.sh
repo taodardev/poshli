@@ -1,10 +1,10 @@
 #!/bin/sh
 #
-#  POSHLI - encoding performance benchmark (development only)
+#  Poshli - encoding performance benchmark (development only)
 #
 #  SPDX-License-Identifier: LGPL-3.0-only
 #  Copyright (C) Taodar
-#  This file is part of POSHLI. See LICENSE for the full license text.
+#  This file is part of Poshli. See LICENSE for the full license text.
 #
 #  Usage:
 #	tools/bench/encoding.sh <shell> <awk-binary> <session> [size-bytes...]

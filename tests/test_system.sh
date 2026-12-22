@@ -1,10 +1,10 @@
 #!/bin/sh
 #
-# POSHLI - Unit tests for system.sh
+# Poshli - Unit tests for system.sh
 #
 # SPDX-License-Identifier: LGPL-3.0-only
 # Copyright (C) Taodar
-# This file is part of POSHLI. See LICENSE for the full license text.
+# This file is part of Poshli. See LICENSE for the full license text.
 #
 
 TEST_DIR=$(cd "$(dirname "$0")" && pwd)
@@ -51,7 +51,7 @@ _tmp_n=0
 while ! mkdir "$TMP_FIXTURE_DIR" 2>/dev/null; do
 	_tmp_n=$((_tmp_n + 1))
 	if [ "$_tmp_n" -ge 100 ]; then
-		printf 'poshli test_system: cannot create fixture directory\n' >&2
+		printf 'Poshli test_system: cannot create fixture directory\n' >&2
 		exit 1
 	fi
 	TMP_FIXTURE_DIR="/tmp/poshli_test_system_$$.$_tmp_n"
@@ -72,7 +72,7 @@ TMP_CR="$TMP_FIXTURE_DIR/cr$(printf '\r')break"
 
 mkdir -p "$ID_SHIM_DIR" "$TMP_OK" "$TMP_PERCENT" "$TMP_NO_WRITE" "$TMP_NO_EXEC"
 ln -s "$TEST_DIR/shims/id" "$ID_SHIM_DIR/id" || {
-	printf 'poshli test_system: cannot create id shim\n' >&2
+	printf 'Poshli test_system: cannot create id shim\n' >&2
 	exit 1
 }
 printf 'file\n' > "$TMP_FILE"

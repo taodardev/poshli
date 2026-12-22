@@ -1,10 +1,10 @@
 #!/bin/sh
 #
-# POSHLI - external wc shim for failure-injection tests
+# Poshli - external wc shim for failure-injection tests
 #
 # SPDX-License-Identifier: LGPL-3.0-only
 # Copyright (C) Taodar
-# This file is part of POSHLI. See LICENSE for the full license text.
+# This file is part of Poshli. See LICENSE for the full license text.
 #
 # A shell function as the last command of a pipeline reports status 256 under
 # ksh93, which would hide the byte-count mismatch path. This executable keeps

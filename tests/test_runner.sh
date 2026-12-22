@@ -1,10 +1,10 @@
 #!/bin/sh
 #
-# POSHLI Test Runner Framework (POSIX-compliant)
+# Poshli Test Runner Framework (POSIX-compliant)
 #
 # SPDX-License-Identifier: LGPL-3.0-only
 # Copyright (C) Taodar
-# This file is part of POSHLI. See LICENSE for the full license text.
+# This file is part of Poshli. See LICENSE for the full license text.
 #
 
 TESTS_TOTAL=0
@@ -19,7 +19,7 @@ _test_tmp_n=0
 while ! mkdir "$_test_tmp_root" 2>/dev/null; do
 	_test_tmp_n=$((_test_tmp_n + 1))
 	[ "$_test_tmp_n" -lt 100 ] || {
-		printf 'poshli test_runner: cannot create private temporary directory\n' >&2
+		printf 'Poshli test_runner: cannot create private temporary directory\n' >&2
 		exit 1
 	}
 	_test_tmp_root="${TMPDIR:-/tmp}/poshli_test.$$.$_test_tmp_n"

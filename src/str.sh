@@ -505,6 +505,31 @@ str_len() {
 	return 0
 }
 
+str_is_valid_utf8() {
+#	Returns 0 if the argument is valid UTF-8, and 1 otherwise.
+#
+#	Silent predicate: it writes nothing to stdout or stderr. An empty or
+#	omitted argument is valid UTF-8 and returns 0. Invalid UTF-8, and a
+#	failure of od or awk while validating, return 1. It never returns 2.
+#	Extra arguments are ignored. Validation reuses str_len, so the byte
+#	parsing and its limits are identical to str_len.
+#
+#	Returns:
+#		0 if the argument is valid UTF-8 (including empty or omitted)
+#		1 if the argument is invalid UTF-8 or validation cannot run
+#
+#	Example of use:
+#	if str_is_valid_utf8 "$INPUT"; then echo "Valid UTF-8"; fi
+#
+	if [ $# -eq 0 ]; then
+		return 0
+	fi
+	if str_len "$1" >/dev/null 2>&1; then
+		return 0
+	fi
+	return 1
+}
+
 str_len_bytes() {
 #	Prints the exact number of bytes in the argument.
 #

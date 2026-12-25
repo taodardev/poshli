@@ -18,12 +18,18 @@ lower=$(str_lower "$trimmed") || exit 1
 upper=$(str_upper "$trimmed") || exit 1
 replaced=$(str_replace "World" "Poshli" "$trimmed") || exit 1
 quoted=$(str_quote "$trimmed") || exit 1
+if str_is_valid_utf8 "$trimmed"; then
+	valid_utf8='yes'
+else
+	valid_utf8='no'
+fi
 
 [ "$left" = "Hello, World!  " ] || exit 1
 [ "$right" = "  Hello, World!" ] || exit 1
 [ "$lower" = "hello, world!" ] || exit 1
 [ "$upper" = "HELLO, WORLD!" ] || exit 1
 [ "$replaced" = "Hello, Poshli!" ] || exit 1
+[ "$valid_utf8" = "yes" ] || exit 1
 
-printf 'trimmed: %s\nleft: %s\nright: %s\nlower: %s\nupper: %s\nreplaced: %s\nquoted: %s\n' \
-	"$trimmed" "$left" "$right" "$lower" "$upper" "$replaced" "$quoted"
+printf 'trimmed: %s\nleft: %s\nright: %s\nlower: %s\nupper: %s\nreplaced: %s\nquoted: %s\nvalid_utf8: %s\n' \
+	"$trimmed" "$left" "$right" "$lower" "$upper" "$replaced" "$quoted" "$valid_utf8"

@@ -10,8 +10,8 @@
 - **General purpose and portable**: Linux is the primary platform. macOS and FreeBSD are exercised continuously in CI with their default `/bin/sh` and native utilities; MSYS2 is exercised continuously in CI and Cygwin in a scheduled/manual CI workflow, both as POSIX compatibility layers on Windows. Native Windows is not a POSIX environment and is not a supported target. WSL and other shells or BSD variants are supported targets where the required standard utilities behave portably, but they are not all continuously tested, so platform-specific behavior may vary.
 - **Module-namespaced API**: Every public function carries its module prefix (`num_is_integer`, `str_trim`, `fs_is_file`, `encoding_base64_encode`), so names are predictable and collisions with user code are unlikely. See [Naming Policy](#naming-policy).
 - **Self-contained bundle**: Distributed as a single file (`poshli.sh`) ready for direct inclusion or project vendoring.
-- **Predictable return codes**: Boolean predicates return `0` (true) or `1` (false), and never return `2`; an absent, empty, or invalid input is treated as false when the predicate can answer the question. Operational functions return `0` on success, `1` for invalid input or failure, and `2` for invalid usage, such as a missing mandatory argument.
-- **Unicode-aware helpers**: `str_len` counts Unicode code points in valid UTF-8 independently of the locale and rejects invalid UTF-8. `str_lower`/`str_upper` apply Unicode case mapping (Latin, Greek and Cyrillic guaranteed) with data generated into the library itself, so the result is identical in every locale and shell and cannot vary between conforming `awk` implementations; valid code points without a mapping (emoji, CJK, symbols) are preserved unchanged and invalid UTF-8 is rejected with status `1`.
+- **Predictable return codes**: Boolean predicates return `0` (true) or `1` (false), and never return `2`; an absent, empty, or invalid input is treated as false when the predicate can answer the question (except format-validation predicates such as `str_is_valid_utf8`, where an empty or omitted string is valid UTF-8 and returns `0`). Operational functions return `0` on success, `1` for invalid input or failure, and `2` for invalid usage, such as a missing mandatory argument.
+- **Unicode-aware helpers**: `str_len` counts Unicode code points in valid UTF-8 independently of the locale and rejects invalid UTF-8; `str_is_valid_utf8` is a silent predicate over the same validation. `str_lower`/`str_upper` apply Unicode case mapping (Latin, Greek and Cyrillic guaranteed) with data generated into the library itself, so the result is identical in every locale and shell and cannot vary between conforming `awk` implementations; valid code points without a mapping (emoji, CJK, symbols) are preserved unchanged and invalid UTF-8 is rejected with status `1`.
 - **Runtime preflight**: `system_is_root`, `system_has_command` and `system_tmpdir` cover effective privilege, command availability and a validated temporary-directory base. They do not report system information, manage services or create temporary files.
 - **Deterministic calendar arithmetic**: `time_civil_to_day`, `time_day_to_civil`, `time_weekday`, `time_parse_hhmm`, `time_parse_date` and `time_format_duration` work on the proleptic Gregorian calendar from `0001-01-01` to `9999-12-31`, without `date`, time zones, DST or locale.
 - **Minimal dependencies (POSIX-first)**: Built around the POSIX shell and standard POSIX utilities (`od`, `awk`, `wc`, `ls`, `id`) following the [Dependency Policy](#dependency-policy). No non-POSIX tool is needed at runtime: Base64 encoding and decoding are implemented with `od`, `wc`, `awk` and the shell `printf`, without the external `base64` command. Case mapping works over numeric code points with data generated at development time (Python is a development-only tool): the runtime needs no Unicode database, no extra tool, and no Unicode-aware `awk`.
@@ -155,6 +155,7 @@ Predicates express their condition and read naturally in conditionals. Classific
 if num_is_integer "$PORT"; then
 if fs_is_file "$CONFIG_FILE"; then
 if str_empty "$LINE"; then
+if str_is_valid_utf8 "$LINE"; then
 if str_contains "$LINE" "host"; then
 if str_starts_with "$LINE" "host"; then
 ```
@@ -304,6 +305,7 @@ Every public function is classified with the [dependency levels](#dependency-lev
 | `str_empty`, `str_trim`, `str_trim_left`, `str_trim_right`, `str_starts_with`, `str_ends_with`, `str_contains`, `str_replace`, `str_remove_prefix`, `str_remove_suffix`, `str_repeat`, `str_join`, `str_quote` | 1 | none | Pure POSIX shell (`test`, `case`, parameter expansion, `printf`, `shift`). |
 | `str_lower`, `str_upper` | 2 | `od`, `awk`, shell `printf` | Implemented by a private internal helper; the mapping data (`src/case_data.sh`) is embedded in the library, not an external dependency. |
 | `str_len` | 2 | `od`, `awk` | UTF-8 validation and code-point counting over byte numbers. |
+| `str_is_valid_utf8 [str]` | 2 | `od`, `awk` | Silent predicate over `str_len`; reuses the same UTF-8 validation without printing output. |
 | `str_len_bytes` | 2 | `wc`, `awk` | `awk` only normalizes the `wc` output (some BSD and macOS `wc` pad counts with leading blanks); the count itself comes from `wc -c`. |
 | `encoding_base64_encode` | 2 | `wc`, `od`, `awk`, shell `printf` | Also `test`, `case`, parameter expansion (level 1). |
 | `encoding_base64_decode` | 2 | `awk`, shell `printf` (format operand) | Input validation is pure POSIX shell (`case`, parameter expansion). |
@@ -326,7 +328,7 @@ Every public function is classified with the [dependency levels](#dependency-lev
 
 Poshli distinguishes boolean predicates from operational functions:
 
-- **Predicates** answer a yes/no question and return `0` for true and `1` for false. They never return `2`. An absent, empty, or invalid input is treated as false (`1`) when the predicate can answer the question; a separate error state is not used merely because an argument is missing.
+- **Predicates** answer a yes/no question and return `0` for true and `1` for false. They never return `2`. An absent, empty, or invalid input is treated as false (`1`) when the predicate can answer the question; a separate error state is not used merely because an argument is missing. The exception is format-validation predicates such as `str_is_valid_utf8`: an empty or omitted string is valid UTF-8 and returns `0`, while invalid input or a tool failure returns `1` silently.
 - **Operational functions** perform an action or produce output. They return `0` on success, `1` when the input is invalid or the operation cannot be performed correctly (for example, `str_lower`/`str_upper` receiving invalid UTF-8), and `2` when a missing mandatory argument is a genuinely distinct usage error.
 
 | Code | Meaning |
@@ -426,6 +428,7 @@ The same convention applies to `num_to_decimal` and `num_randomize`: invalid inp
 | `str_ends_with <str> <suffix>` | Returns 0 if `<str>` ends with `<suffix>`, and 1 otherwise. Returns 1 if arguments are missing or insufficient. |
 | `str_contains <str> <substr>` | Returns 0 if `<str>` contains `<substr>`, and 1 otherwise. Returns 1 if arguments are missing or insufficient. |
 | `str_len [str]` | Prints the number of Unicode code points in `[str]` (valid UTF-8). If no argument is given, treats it as empty string and prints `0`. Independent of `${#str}`, the shell, and the active locale. Combining marks and emoji components count separately; grapheme clusters are not counted. For invalid UTF-8, prints nothing, writes a diagnostic to standard error, and returns `1`. If `od` cannot read the input bytes, prints nothing, writes a diagnostic to standard error, and returns `1`. |
+| `str_is_valid_utf8 [str]` | Silent predicate over `str_len`: returns `0` if `[str]` is valid UTF-8, including an empty or omitted argument, and `1` if it is invalid UTF-8 or validation cannot run (`od`/`awk` failure). Writes nothing to stdout or stderr, ignores extra arguments, and never returns `2`. See [Unicode Support](#unicode-support). |
 | `str_len_bytes [str]` | Prints the exact number of bytes in `[str]` using `wc -c`, with the count normalized through `awk` (some BSD and macOS `wc` implementations pad counts with leading blanks). If no argument is given, treats it as empty string and prints `0`. Always locale-independent. Returns 0 on success. If `wc` cannot count the bytes or `awk` cannot normalize the count, prints nothing, writes a diagnostic to standard error, and returns `1`. |
 | `str_replace <search> <replace> <str>` | Prints `<str>` with all literal occurrences of `<search>` replaced with `<replace>`. Handles special characters safely. Returns `2` when arguments are insufficient. |
 | `str_remove_prefix <str> <prefix>` | Prints `<str>` with the leading literal `<prefix>` removed when present, and unchanged otherwise. Matching is literal and case-sensitive (no glob metacharacters). An empty prefix leaves the string unchanged. Returns `0` on success, `1` on a write error, and `2` when fewer than two arguments are passed. |
@@ -434,7 +437,7 @@ The same convention applies to `num_to_decimal` and `num_randomize`: invalid inp
 | `str_join <separator> [item...]` | Prints the items joined by the separator on one line. The separator is mandatory; zero items print an empty line. Empty items are preserved (`str_join "," "" ""` prints `,`), and items may contain newlines. Returns `0` on success, `1` on a write error, and `2` when the separator is missing. |
 | `str_quote [str]` | Prints `<str>` as a single POSIX shell word: it is wrapped in single quotes and every embedded `'` is encoded as `'\''`. Evaluating the result as one word recovers the original bytes exactly, including spaces, tabs, newlines and shell metacharacters. The encoding is valid but not necessarily minimal (a leading or trailing quote can leave redundant empty quotes). With no argument it prints `''`. Returns `0` on success and `1` on a write error. It quotes data; it does not validate it. |
 
-*The operational functions that require multiple mandatory arguments (`str_replace`, `str_remove_prefix`, `str_remove_suffix`, `str_repeat` and `str_join`) return `2` when arguments are missing. `str_quote` has an optional argument, like `str_trim`, `str_trim_left`, `str_trim_right`, `str_lower`, `str_upper`, `str_len` and `str_len_bytes`.*
+*The operational functions that require multiple mandatory arguments (`str_replace`, `str_remove_prefix`, `str_remove_suffix`, `str_repeat` and `str_join`) return `2` when arguments are missing. `str_quote` has an optional argument, like `str_trim`, `str_trim_left`, `str_trim_right`, `str_lower`, `str_upper`, `str_len`, `str_is_valid_utf8` and `str_len_bytes`.*
 
 ---
 
@@ -543,6 +546,7 @@ Compact per-function contract: arguments, successful `stdout`, `stderr` behaviou
 | `str_ends_with <str> <suffix>` | 2 | none | silent | `0` true; `1` false/missing |
 | `str_contains <str> <substr>` | 2 | none | silent | `0` true; `1` false/missing |
 | `str_len [str]` | 0–1 | integer line | diagnostic on invalid UTF-8/od/awk failure | `0` success; `1` failure |
+| `str_is_valid_utf8 [str]` | 0–1 | none | silent | `0` valid (including empty/missing); `1` invalid UTF-8 or od/awk failure |
 | `str_len_bytes [str]` | 0–1 | integer line | diagnostic on wc/awk failure | `0` success; `1` failure |
 | `str_replace <search> <replace> <str>` | 3 | replaced line | silent | `0` success; `1` write error; `2` missing |
 | `str_remove_prefix <str> <prefix>` | 2 | result line | silent | `0` success; `1` write error; `2` missing |
@@ -602,7 +606,7 @@ Runnable POSIX shell examples live in `examples/`; run them all with `make check
 | Example | Demonstrates |
 | :--- | :--- |
 | `examples/validate-input.sh` | numeric and boolean validation (`num_is_integer`, `num_is_bool`, `num_in_range`) and `str_trim` |
-| `examples/strings.sh` | `str_trim`, `str_trim_left`, `str_trim_right`, `str_lower`, `str_upper`, `str_replace` and `str_quote` |
+| `examples/strings.sh` | `str_trim`, `str_trim_left`, `str_trim_right`, `str_lower`, `str_upper`, `str_replace`, `str_quote` and `str_is_valid_utf8` |
 | `examples/base64-file.sh` | `encoding_base64_encode` and decoding to a file with `encoding_base64_decode` without capturing binary in a variable |
 | `examples/dates.sh` | deterministic calendar helpers (`time_civil_to_day`, `time_day_to_civil`, `time_weekday`, `time_parse_hhmm`, `time_parse_date`, `time_format_duration`) |
 | `examples/tmpdir.sh` | selecting a temporary base with `system_tmpdir` and creating a private working directory (`umask 077`, non-recursive `mkdir`, cleanup trap) |
@@ -611,7 +615,7 @@ Runnable POSIX shell examples live in `examples/`; run them all with `make check
 
 ## Unicode Support
 
-`str_len` counts Unicode code points in valid UTF-8 independently of the locale and rejects invalid UTF-8. `str_lower`/`str_upper` apply Unicode case mapping with data generated into the library itself. Valid code points without a mapping (emoji, CJK, symbols) are preserved unchanged and invalid UTF-8 is rejected with status `1`.
+`str_len` counts Unicode code points in valid UTF-8 independently of the locale and rejects invalid UTF-8. `str_is_valid_utf8` is the silent predicate over the same validation: it returns `0` for valid UTF-8 (including an empty or omitted argument), returns `1` for invalid UTF-8 or an `od`/`awk` failure, and prints nothing. `str_lower`/`str_upper` apply Unicode case mapping with data generated into the library itself. Valid code points without a mapping (emoji, CJK, symbols) are preserved unchanged and invalid UTF-8 is rejected with status `1`.
 
 The case-mapping data embedded in `src/case_data.sh` and in the generated `poshli.sh` bundle is derived from the Unicode Character Database, Unicode 15.0.0, distributed under `Unicode-DFS-2016` (Unicode License Agreement - Data Files and Software, 2016). The full license text is in [LICENSES/Unicode-DFS-2016.txt](LICENSES/Unicode-DFS-2016.txt).
 

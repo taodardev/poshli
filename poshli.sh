@@ -2750,6 +2750,16 @@ str_len() {
 	return 0
 }
 
+str_is_valid_utf8() {
+	if [ $# -eq 0 ]; then
+		return 0
+	fi
+	if str_len "$1" >/dev/null 2>&1; then
+		return 0
+	fi
+	return 1
+}
+
 str_len_bytes() {
 	if [ $# -eq 0 ]; then
 		printf '0\n' || return 1

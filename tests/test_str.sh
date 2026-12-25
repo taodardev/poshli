@@ -273,6 +273,38 @@ res=$(str_len "$_str_invalid_out_of_range" 2>/dev/null); assert_status 1 $? "str
 res=$(str_len "$_str_invalid_embedded" 2>/dev/null); assert_status 1 $? "str_len rejects invalid bytes embedded in valid text"; assert_eq "" "$res" "str_len prints nothing for invalid bytes embedded in valid text"
 res=$(str_len "$_str_valid_max"); assert_eq "1" "$res" "str_len accepts U+10FFFF"
 
+# str_is_valid_utf8: silent predicate over str_len.
+str_is_valid_utf8; assert_status 0 $? "str_is_valid_utf8 without argument returns 0"
+str_is_valid_utf8 ""; assert_status 0 $? "str_is_valid_utf8 empty string returns 0"
+( set -u; str_is_valid_utf8 ); assert_status 0 $? "str_is_valid_utf8 without argument is safe under set -u"
+( set -u; str_is_valid_utf8 "abc" ); assert_status 0 $? "str_is_valid_utf8 with argument is safe under set -u"
+res=$(str_is_valid_utf8 "hello" 2>/dev/null); assert_status 0 $? "str_is_valid_utf8: ASCII returns 0"; assert_eq "" "$res" "str_is_valid_utf8: valid ASCII prints nothing"
+res=$(str_is_valid_utf8 "España" 2>/dev/null); assert_status 0 $? "str_is_valid_utf8: Latin returns 0"; assert_eq "" "$res" "str_is_valid_utf8: valid Latin prints nothing"
+err=$(str_is_valid_utf8 "España" 2>&1 >/dev/null); assert_eq "" "$err" "str_is_valid_utf8: valid input writes nothing to stderr"
+str_is_valid_utf8 "abc" ignored; assert_status 0 $? "str_is_valid_utf8: ignores extra arguments"
+str_is_valid_utf8 "$_str_combining"; assert_status 0 $? "str_is_valid_utf8: combining mark is valid"
+str_is_valid_utf8 "$_str_zwj"; assert_status 0 $? "str_is_valid_utf8: ZWJ sequence is valid"
+str_is_valid_utf8 "$_str_flag"; assert_status 0 $? "str_is_valid_utf8: flag is valid"
+str_is_valid_utf8 "$_str_skin"; assert_status 0 $? "str_is_valid_utf8: skin-tone emoji is valid"
+str_is_valid_utf8 "$_str_keycap"; assert_status 0 $? "str_is_valid_utf8: keycap sequence is valid"
+str_is_valid_utf8 "$_str_newline"; assert_status 0 $? "str_is_valid_utf8: embedded newline is valid"
+str_is_valid_utf8 "$_str_valid_max"; assert_status 0 $? "str_is_valid_utf8: accepts U+10FFFF"
+
+res=$(str_is_valid_utf8 "$_str_invalid_continuation" 2>/dev/null); assert_status 1 $? "str_is_valid_utf8: rejects a lone continuation byte"; assert_eq "" "$res" "str_is_valid_utf8: lone continuation prints nothing"
+res=$(str_is_valid_utf8 "$_str_invalid_truncated" 2>/dev/null); assert_status 1 $? "str_is_valid_utf8: rejects a truncated sequence"; assert_eq "" "$res" "str_is_valid_utf8: truncated sequence prints nothing"
+res=$(str_is_valid_utf8 "$_str_invalid_overlong" 2>/dev/null); assert_status 1 $? "str_is_valid_utf8: rejects an overlong sequence"; assert_eq "" "$res" "str_is_valid_utf8: overlong sequence prints nothing"
+res=$(str_is_valid_utf8 "$_str_invalid_surrogate" 2>/dev/null); assert_status 1 $? "str_is_valid_utf8: rejects a surrogate"; assert_eq "" "$res" "str_is_valid_utf8: surrogate prints nothing"
+res=$(str_is_valid_utf8 "$_str_invalid_out_of_range" 2>/dev/null); assert_status 1 $? "str_is_valid_utf8: rejects a code point beyond U+10FFFF"; assert_eq "" "$res" "str_is_valid_utf8: out-of-range code point prints nothing"
+res=$(str_is_valid_utf8 "$_str_invalid_embedded" 2>/dev/null); assert_status 1 $? "str_is_valid_utf8: rejects invalid bytes embedded in valid text"; assert_eq "" "$res" "str_is_valid_utf8: embedded invalid byte prints nothing"
+err=$(str_is_valid_utf8 "$_str_invalid_truncated" 2>&1 >/dev/null); assert_eq "" "$err" "str_is_valid_utf8: invalid input writes nothing to stderr"
+
+_str_locale C str_is_valid_utf8 "España"; assert_status 0 $? "str_is_valid_utf8: C locale accepts valid UTF-8"
+_str_locale C str_is_valid_utf8 "$_str_invalid_truncated"; assert_status 1 $? "str_is_valid_utf8: C locale rejects invalid UTF-8"
+if [ -n "$_str_utf8_locale" ]; then
+	_str_locale "$_str_utf8_locale" str_is_valid_utf8 "España"; assert_status 0 $? "str_is_valid_utf8: UTF-8 locale accepts valid UTF-8"
+	_str_locale "$_str_utf8_locale" str_is_valid_utf8 "$_str_invalid_truncated"; assert_status 1 $? "str_is_valid_utf8: UTF-8 locale rejects invalid UTF-8"
+fi
+
 # str_len_bytes: exact byte counts, independent of shell/locale.
 res=$(str_len_bytes "hello"); assert_eq "5" "$res" "str_len_bytes: ASCII hello (5 bytes)"
 res=$(str_len_bytes ""); assert_eq "0" "$res" "str_len_bytes: empty string"
@@ -348,6 +380,13 @@ res=$(_str_od_stats "$_str_emoji_rep"); assert_eq "1000 0" "$res" "od transport:
 res=$(str_len "$_str_ascii_rep"); assert_status 0 $? "str_len: 1000 repeated ASCII returns 0"; assert_eq "1000" "$res" "str_len: 1000 repeated ASCII code points"
 res=$(str_len "$_str_mb_rep"); assert_status 0 $? "str_len: 400 repeated 2-byte code points returns 0"; assert_eq "400" "$res" "str_len: 400 repeated 2-byte code points"
 res=$(str_len "$_str_emoji_rep"); assert_status 0 $? "str_len: 250 repeated emoji returns 0"; assert_eq "250" "$res" "str_len: 250 repeated 4-byte code points"
+
+# str_is_valid_utf8: long repetitive valid input stays valid; one invalid
+# byte at the end is still rejected.
+str_is_valid_utf8 "$_str_ascii_rep"; assert_status 0 $? "str_is_valid_utf8: 1000 repeated ASCII is valid"
+str_is_valid_utf8 "$_str_mb_rep"; assert_status 0 $? "str_is_valid_utf8: 400 repeated 2-byte code points are valid"
+str_is_valid_utf8 "$_str_emoji_rep"; assert_status 0 $? "str_is_valid_utf8: 250 repeated emoji are valid"
+str_is_valid_utf8 "${_str_ascii_rep}${_str_invalid_continuation}"; assert_status 1 $? "str_is_valid_utf8: trailing invalid byte in long input is rejected"
 
 # str_lower/str_upper: every repetition is mapped; none is dropped or substituted.
 res=$(str_lower "$_str_ascii_rep_up"); assert_status 0 $? "str_lower: 1000 repeated ASCII letters returns 0"; assert_eq "$_str_ascii_rep" "$res" "str_lower: 1000 repeated ASCII letters map completely"
@@ -590,6 +629,33 @@ assert_true $? "str_len_bytes fails closed when wc is unavailable"
 	[ -z "$res" ]
 )
 assert_true $? "str_len_bytes prints nothing when wc is unavailable"
+(
+	_test_shim_od missing
+	_out=$(str_is_valid_utf8 "hello" 2>/dev/null)
+	_st=$?
+	_err=$(str_is_valid_utf8 "hello" 2>&1 >/dev/null)
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ -z "$_err" ] &&
+		[ -z "${_poshli_str_len_od+x}${_poshli_str_len_out+x}" ]
+)
+assert_true $? "str_is_valid_utf8 fails closed silently when od is unavailable"
+(
+	_test_shim_awk fail
+	_out=$(str_is_valid_utf8 "hello" 2>/dev/null)
+	_st=$?
+	_err=$(str_is_valid_utf8 "hello" 2>&1 >/dev/null)
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ -z "$_err" ] &&
+		[ -z "${_poshli_str_len_od+x}${_poshli_str_len_out+x}" ]
+)
+assert_true $? "str_is_valid_utf8 fails closed silently when awk fails"
+(
+	_test_shim_awk partial
+	_out=$(str_is_valid_utf8 "hello" 2>/dev/null)
+	_st=$?
+	_err=$(str_is_valid_utf8 "hello" 2>&1 >/dev/null)
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ -z "$_err" ] &&
+		[ -z "${_poshli_str_len_od+x}${_poshli_str_len_out+x}" ]
+)
+assert_true $? "str_is_valid_utf8 fails closed silently when awk emits partial output"
 
 # A tool that reports success but emits malformed output must also fail closed:
 # non-numeric od fields must not be coerced to a byte value, and a non-numeric
@@ -603,6 +669,16 @@ assert_true $? "str_len_bytes prints nothing when wc is unavailable"
 		[ -z "${_poshli_str_len_od+x}${_poshli_str_len_out+x}" ]
 )
 assert_true $? "str_len: od with non-numeric output fails closed"
+
+(
+	_test_shim_od nonnumeric
+	_out=$(str_is_valid_utf8 "hello" 2>/dev/null)
+	_st=$?
+	_err=$(str_is_valid_utf8 "hello" 2>&1 >/dev/null)
+	[ "$_st" -eq 1 ] && [ -z "$_out" ] && [ -z "$_err" ] &&
+		[ -z "${_poshli_str_len_od+x}${_poshli_str_len_out+x}" ]
+)
+assert_true $? "str_is_valid_utf8: od with non-numeric output fails closed silently"
 
 (
 	_test_shim_od nonnumeric
@@ -766,6 +842,17 @@ assert_true $? "str_join: success cleans temporaries"
 		[ -z "${_poshli_str_quote_rest+x}${_poshli_str_quote_out+x}${_poshli_str_quote_prefix+x}" ]
 )
 assert_true $? "str_quote: success cleans temporaries"
+(
+	str_is_valid_utf8 "abc" >/dev/null &&
+		[ -z "${_poshli_str_len_od+x}${_poshli_str_len_out+x}" ]
+)
+assert_true $? "str_is_valid_utf8: success cleans str_len temporaries"
+(
+	str_is_valid_utf8 "$_str_invalid_truncated" >/dev/null 2>&1
+	_st=$?
+	[ "$_st" -eq 1 ] && [ -z "${_poshli_str_len_od+x}${_poshli_str_len_out+x}" ]
+)
+assert_true $? "str_is_valid_utf8: invalid input cleans str_len temporaries"
 
 # A failing awk that writes to stdout before exiting must not leak that
 # partial result: str_len buffers the awk output and publishes it only on
@@ -854,6 +941,8 @@ _err=$(str_upper a 2>&1 >/dev/null)
 assert_eq "" "$_err" "str_upper: success writes nothing to stderr"
 _err=$(str_len abc 2>&1 >/dev/null)
 assert_eq "" "$_err" "str_len: success writes nothing to stderr"
+_err=$(str_is_valid_utf8 abc 2>&1 >/dev/null)
+assert_eq "" "$_err" "str_is_valid_utf8: success writes nothing to stderr"
 _err=$(str_len_bytes abc 2>&1 >/dev/null)
 assert_eq "" "$_err" "str_len_bytes: success writes nothing to stderr"
 _err=$(str_replace a b a 2>&1 >/dev/null)

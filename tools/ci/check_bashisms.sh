@@ -17,8 +17,10 @@
 #
 #  Any other finding fails the gate. Pass --strict to see the raw output and
 #  the raw exit status instead. If checkbashisms is not installed, the gate
-#  exits 0 with a notice: it is an optional pre-publication check, never a
-#  build dependency.
+#  fails by default; pass --optional to skip explicitly in local runs. CI
+#  must rely on the default behavior so a missing tool cannot pass silently.
+#  --strict and --optional are mutually exclusive. As with the rest of Poshli,
+#  PATH is trusted: CI must not allow an untrusted checkbashisms executable.
 #
 
 set -u
@@ -30,13 +32,29 @@ repo_root=$(
 cd "$repo_root" || exit 1
 
 strict=0
-if [ "${1:-}" = "--strict" ]; then
-	strict=1
+optional=0
+for arg in "$@"; do
+	case $arg in
+	--strict) strict=1 ;;
+	--optional) optional=1 ;;
+	*)
+		printf 'Usage: %s [--strict] [--optional]\n' "$0" >&2
+		exit 2
+		;;
+	esac
+done
+if [ "$strict" -eq 1 ] && [ "$optional" -eq 1 ]; then
+	printf 'check_bashisms: --strict and --optional are mutually exclusive\n' >&2
+	exit 2
 fi
 
 if ! command -v checkbashisms >/dev/null 2>&1; then
-	printf 'checkbashisms is not installed (devscripts package); skipping check.\n' >&2
-	exit 0
+	if [ "$optional" -eq 1 ]; then
+		printf 'checkbashisms is not installed (devscripts package); skipping optional check.\n' >&2
+		exit 0
+	fi
+	printf 'checkbashisms is not installed (install the devscripts package).\n' >&2
+	exit 1
 fi
 
 umask 077

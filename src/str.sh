@@ -634,7 +634,11 @@ str_repeat() {
 #
 #	The implementation uses binary doubling: the time and the memory
 #	grow with the size of the result, not with the square of the count.
-#	A simple append loop would make large counts unusable. The count is
+#	The result size is count × length(str): beyond the count limits above
+#	(count in 0..100000 and count argument at most 64 characters) there is
+#	no additional cap on the product, so callers must consider memory and
+#	must not pass untrusted input as the first argument. A simple append
+#	loop would make large counts unusable. The count is
 #	normalized before any arithmetic because some shells interpret
 #	leading-zero numbers as octal in $((...)). Every byte of the
 #	argument is preserved; the function does not validate UTF-8.

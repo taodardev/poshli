@@ -430,7 +430,7 @@ The same convention applies to `num_to_decimal` and `num_randomize`: invalid inp
 | `str_replace <search> <replace> <str>` | Prints `<str>` with all literal occurrences of `<search>` replaced with `<replace>`. Handles special characters safely. Returns `2` when arguments are insufficient. |
 | `str_remove_prefix <str> <prefix>` | Prints `<str>` with the leading literal `<prefix>` removed when present, and unchanged otherwise. Matching is literal and case-sensitive (no glob metacharacters). An empty prefix leaves the string unchanged. Returns `0` on success, `1` on a write error, and `2` when fewer than two arguments are passed. |
 | `str_remove_suffix <str> <suffix>` | Prints `<str>` with the trailing literal `<suffix>` removed when present, and unchanged otherwise. Same matching, empty-suffix, and return-code behavior as `str_remove_prefix`. |
-| `str_repeat <str> <count>` | Prints `<str>` repeated `<count>` times. `<count>` is a decimal natural number with optional leading zeros in `0..100000`, limited to 64 characters in total; zero and an empty string print an empty line. Counts above the limit or longer than 64 characters return `1` with a diagnostic, because larger results are not practical in a POSIX shell; use `awk` or `head(1)` for large generated data. Time and memory grow with the result, not with the square of the count. Returns `2` when fewer than two arguments are passed. |
+| `str_repeat <str> <count>` | Prints `<str>` repeated `<count>` times. `<count>` is a decimal natural number with optional leading zeros in `0..100000`, limited to 64 characters in total; zero and an empty string print an empty line. Counts above the limit or longer than 64 characters return `1` with a diagnostic, because larger results are not practical in a POSIX shell; use `awk` or `head(1)` for large generated data. Time and memory grow with the result, not with the square of the count. The result size is `count × length(str)` and, beyond the existing limits (`count` in `0..100000` and the count argument at most 64 characters), there is no additional cap on the product; callers must consider memory and must not pass untrusted input as the first argument. Returns `2` when fewer than two arguments are passed. |
 | `str_join <separator> [item...]` | Prints the items joined by the separator on one line. The separator is mandatory; zero items print an empty line. Empty items are preserved (`str_join "," "" ""` prints `,`), and items may contain newlines. Returns `0` on success, `1` on a write error, and `2` when the separator is missing. |
 | `str_quote [str]` | Prints `<str>` as a single POSIX shell word: it is wrapped in single quotes and every embedded `'` is encoded as `'\''`. Evaluating the result as one word recovers the original bytes exactly, including spaces, tabs, newlines and shell metacharacters. The encoding is valid but not necessarily minimal (a leading or trailing quote can leave redundant empty quotes). With no argument it prints `''`. Returns `0` on success and `1` on a write error. It quotes data; it does not validate it. |
 
@@ -591,7 +591,7 @@ The GitHub Actions workflow `Poshli - Portability` (`.github/workflows/portabili
 
 Run `shellcheck -s sh` on the source modules and the bundle when available. Keep `# shellcheck shell=sh` in shell files without a shebang. Use only localized, justified suppressions; never use global exclusions or ranges.
 
-The GitHub Actions workflow `Poshli - Portability` also runs `make check-bundle`, `make api-inventory`, `make check-bashisms`, `tools/ci/shellcheck.sh` and the shell × `awk` matrix (`dash`, `busybox sh`, `bash --posix` × `gawk`, `mawk`, `busybox awk`) on `ubuntu-latest`. These static checks run on every push and pull request; see `.github/workflows/portability.yml` for the matrix details.
+The GitHub Actions workflow `Poshli - Portability` installs `checkbashisms` (from the `devscripts` package) and runs `make check-bundle`, `make api-inventory`, `make check-bashisms`, `tools/ci/shellcheck.sh` and the shell × `awk` matrix (`dash`, `busybox sh`, `bash --posix` × `gawk`, `mawk`, `busybox awk`) on `ubuntu-latest`. The `check-bashisms` gate fails if `checkbashisms` is missing; `tools/ci/check_bashisms.sh --optional` is the explicit local opt-out. These static checks run on every push and pull request; see `.github/workflows/portability.yml` for the matrix details.
 
 ---
 
@@ -613,7 +613,7 @@ Runnable POSIX shell examples live in `examples/`; run them all with `make check
 
 `str_len` counts Unicode code points in valid UTF-8 independently of the locale and rejects invalid UTF-8. `str_lower`/`str_upper` apply Unicode case mapping with data generated into the library itself. Valid code points without a mapping (emoji, CJK, symbols) are preserved unchanged and invalid UTF-8 is rejected with status `1`.
 
-The case-mapping data embedded in `src/case_data.sh` and in the generated `poshli.sh` bundle is derived from the Unicode Character Database, Unicode 15.0.0, distributed under `Unicode-DFS-2016` (Unicode License Agreement - Data Files and Software, 2016).
+The case-mapping data embedded in `src/case_data.sh` and in the generated `poshli.sh` bundle is derived from the Unicode Character Database, Unicode 15.0.0, distributed under `Unicode-DFS-2016` (Unicode License Agreement - Data Files and Software, 2016). The full license text is in [LICENSES/Unicode-DFS-2016.txt](LICENSES/Unicode-DFS-2016.txt).
 
 ---
 
@@ -634,7 +634,7 @@ The case-mapping data embedded in `src/case_data.sh` and in the generated `poshl
 ## Known Limits
 
 - `encoding_base64_encode` cannot receive NUL (shell arguments cannot hold it); `encoding_base64_decode` can write all 256 byte values (redirect to a file for binary data).
-- `str_repeat` accepts counts in `0..100000` whose argument is at most 64 characters long (including leading zeros); longer arguments are rejected with a `count too long` diagnostic. Larger results are deliberately rejected: a POSIX shell loop is not the right tool for generating large data, and the result size is still `count × length(str)`, so callers must consider memory as well as the count.
+- `str_repeat` accepts counts in `0..100000` whose argument is at most 64 characters long (including leading zeros); longer arguments are rejected with a `count too long` diagnostic. Larger results are deliberately rejected: a POSIX shell loop is not the right tool for generating large data, and the result size is still `count × length(str)`, so callers must consider memory as well as the count. Beyond those limits there is no additional cap on the product; never pass untrusted input as the first argument.
 - `str_replace` and `str_quote` rebuild their result in a loop; in some shells the work can grow quadratically with the number of occurrences or embedded single quotes. Avoid passing multi-megabyte untrusted inputs to them.
 - `fs_is_plain_text` has a TOCTOU window between the regular-file test and `od` reading the path; see [Security Considerations](#security-considerations).
 - `system_tmpdir` only selects and validates a base directory. It does not create files or directories, does not install traps, and has a TOCTOU window between validation and use; a `TMPDIR` symlink to a directory is accepted. Secure creation and cleanup remain the caller's responsibility. `system_is_root` uses the POSIX `id` utility and returns false when it cannot query the UID.
@@ -659,56 +659,7 @@ Poshli is free software; you can redistribute it and/or modify it under the term
 
 The case-mapping data embedded in `src/case_data.sh` and in the generated `poshli.sh` bundle is derived from the Unicode Character Database, Unicode 15.0.0. It is distributed under `Unicode-DFS-2016` (Unicode License Agreement - Data Files and Software, 2016).
 
-The full copyright and permission notice is reproduced below:
-
-```text
-UNICODE, INC. LICENSE AGREEMENT - DATA FILES AND SOFTWARE
-
-See Terms of Use <https://www.unicode.org/copyright.html>
-for definitions of Unicode Inc.'s Data Files and Software.
-
-NOTICE TO USER: Carefully read the following legal agreement.
-BY DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING UNICODE INC.'S
-DATA FILES ("DATA FILES"), AND/OR SOFTWARE ("SOFTWARE"),
-YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND BY, ALL OF THE
-TERMS AND CONDITIONS OF THIS AGREEMENT.
-IF YOU DO NOT AGREE, DO NOT DOWNLOAD, INSTALL, COPY, DISTRIBUTE OR USE
-THE DATA FILES OR SOFTWARE.
-
-COPYRIGHT AND PERMISSION NOTICE
-
-Copyright © 1991-2022 Unicode, Inc. All rights reserved.
-Distributed under the Terms of Use in https://www.unicode.org/copyright.html.
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of the Unicode data files and any associated documentation
-(the "Data Files") or Unicode software and any associated documentation
-(the "Software") to deal in the Data Files or Software
-without restriction, including without limitation the rights to use,
-copy, modify, merge, publish, distribute, and/or sell copies of
-the Data Files or Software, and to permit persons to whom the Data Files
-or Software are furnished to do so, provided that either
-(a) this copyright and permission notice appear with all copies
-of the Data Files or Software, or
-(b) this copyright and permission notice appear in associated
-Documentation.
-
-THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
-WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT OF THIRD PARTY RIGHTS.
-IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS
-NOTICE BE LIABLE FOR ANY CLAIM, OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL
-DAMAGES, OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE,
-DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
-PERFORMANCE OF THE DATA FILES OR SOFTWARE.
-
-Except as contained in this notice, the name of a copyright holder
-shall not be used in advertising or otherwise to promote the sale,
-use or other dealings in these Data Files or Software without prior
-written authorization of the copyright holder.
-```
+The full copyright and permission notice is available in [LICENSES/Unicode-DFS-2016.txt](LICENSES/Unicode-DFS-2016.txt).
 
 ### Using Poshli in other programs
 

@@ -22,7 +22,7 @@ bundle: $(BUNDLE_OUTPUT)
 $(BUNDLE_OUTPUT): $(BUNDLE_SOURCES) Makefile
 	@printf 'Generating %s bundle...\n' "$@"
 	@rm -f "$@.tmp"
-	@printf '#!/bin/sh\n#\n# Poshli\n#\n# SPDX-License-Identifier: LGPL-3.0-only AND Unicode-DFS-2016\n# Copyright (C) Taodar\n# This file is part of Poshli. See LICENSE for the full license text.\n#\n# This bundle contains Unicode case mapping data derived from the Unicode\n# Character Database, Unicode 15.0.0. Unicode data copyright (C) 1991-2022\n# Unicode, Inc.; licensed under the Unicode License Agreement - Data Files and\n# Software (2016) (SPDX: Unicode-DFS-2016)\n# <https://spdx.org/licenses/Unicode-DFS-2016.html>.\n#\n' > "$@.tmp"
+	@printf '#!/bin/sh\n#\n# Poshli\n#\n# SPDX-License-Identifier: LGPL-3.0-only AND Unicode-DFS-2016\n# Copyright (C) Taodar\n# This file is part of Poshli. See LICENSE for the full license text.\n#\n# This bundle contains Unicode case mapping data derived from the Unicode\n# Character Database, Unicode 15.0.0. Unicode data copyright (C) 1991-2022\n# Unicode, Inc.; licensed under the Unicode License Agreement - Data Files and\n# Software (2016) (SPDX: Unicode-DFS-2016).\n# See LICENSES/Unicode-DFS-2016.txt for the full license text.\n# <https://spdx.org/licenses/Unicode-DFS-2016.html>.\n#\n' > "$@.tmp"
 	@printf '[ -n "$${_POSHLI_LOADED+x}" ] && return 0\ncase $$- in\n\t*a*) set +a; _poshli_allexport=1 ;;\n\t*) unset _poshli_allexport ;;\nesac\n_POSHLI_LOADED=1\n' >> "$@.tmp"
 	@awk '/^[[:space:]]*#/ { next } { print }' $(BUNDLE_SOURCES) >> "$@.tmp"
 	@printf 'if [ -n "$${_poshli_allexport+x}" ]; then\n\tunset _poshli_allexport\n\tset -a\nfi\n' >> "$@.tmp"

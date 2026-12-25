@@ -9,7 +9,8 @@
 # This bundle contains Unicode case mapping data derived from the Unicode
 # Character Database, Unicode 15.0.0. Unicode data copyright (C) 1991-2022
 # Unicode, Inc.; licensed under the Unicode License Agreement - Data Files and
-# Software (2016) (SPDX: Unicode-DFS-2016)
+# Software (2016) (SPDX: Unicode-DFS-2016).
+# See LICENSES/Unicode-DFS-2016.txt for the full license text.
 # <https://spdx.org/licenses/Unicode-DFS-2016.html>.
 #
 [ -n "${_POSHLI_LOADED+x}" ] && return 0

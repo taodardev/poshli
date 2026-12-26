@@ -91,6 +91,11 @@ project on a known, current version:
   bundle from the new tag and re-run your tests. Poshli does not self-update
   and performs no network I/O; updating is a build or CI step, not a runtime
   one.
+- **Do not mix modules from different releases.** In a given shell, load
+  either the bundle from one release or `src/` modules from the same release.
+  Loading modules from different releases is unsupported: the first loaded
+  `core.sh`/bundle wins and leaves the shell with an old `POSHLI_VERSION`
+  alongside newer functions.
 
 ---
 
@@ -113,7 +118,7 @@ No public function is exported without its module prefix. Generic unprefixed nam
 
 ### Public API and internals
 
-The public API is `POSHLI_VERSION` (see [Library Metadata](#library-metadata-core)) and every function listed in the [API Reference](#api-reference). Public function names are exactly `<module>_<name>` with one of the module prefixes (`num_`, `str_`, `fs_`, `encoding_`, `system_`, `time_`). Names starting with `_` (for example `_poshli_str_case_map` and the `_poshli_time_*` helpers) and the load-guard variables (`_POSHLI_*_LOADED`) are internal implementation details and are not part of the API contract.
+The public API is `POSHLI_VERSION` (see [Library Metadata](#library-metadata-coresh)) and every function listed in the [API Reference](#api-reference). Public function names are exactly `<module>_<name>` with one of the module prefixes (`num_`, `str_`, `fs_`, `encoding_`, `system_`, `time_`). Names starting with `_` (for example `_poshli_str_case_map` and the `_poshli_time_*` helpers) and the load-guard variables (`_POSHLI_*_LOADED`) are internal implementation details and are not part of the API contract.
 
 ### Responsibility rule
 
@@ -186,7 +191,7 @@ Poshli follows Semantic Versioning using the format:
 MAJOR.MINOR.PATCH
 ```
 
-The current version is exposed as `POSHLI_VERSION` (see [Library Metadata](#library-metadata-core)) and is currently `0.2.0`.
+The current version is exposed as `POSHLI_VERSION` (see [Library Metadata](#library-metadata-coresh)) and is currently `0.2.0`.
 
 ### PATCH — compatible fixes
 
@@ -211,15 +216,19 @@ Expected progression:
 ```text
 0.0.1 → 0.0.2  compatible fixes
       → 0.1.0  compatible features
-      → 0.2.0  compatible features
+      → 0.2.0  compatible features; diagnostic prefix `Poshli:`
       → 1.0.0  first stable release
 ```
 
 From `1.0.0` onward, compatible growth follows the PATCH/MINOR rules and incompatible changes require a MAJOR release. New functional blocks still require explicit maintainer approval.
 
+`0.2.0` adds `str_is_valid_utf8` and changes the diagnostic prefix from `poshli:` to `Poshli:`. Public function names, arguments, return codes and `stdout` formats are unchanged; callers that filter `stderr` by prefix should update that filter.
+
 ## Compatibility Guarantees
 
 Poshli follows the [Versioning Policy](#versioning-policy) above for its public API: within a MAJOR version, every public function keeps its name, argument contract, successful `stdout` format, documented return codes, silent/diagnostic distinction on `stderr`, and documented effects and failure behaviour. PATCH releases contain only compatible fixes; MINOR releases add compatible functions or optional capabilities; incompatible changes require a MAJOR release.
+
+In `0.x`, the diagnostic prefix and exact message wording may be adjusted in a MINOR release when documented here; the exact diagnostic text is not a machine-readable interface and is guaranteed stable within a MAJOR version only from `1.0.0` onward.
 
 ### Deprecation
 
@@ -295,7 +304,7 @@ Every public function is classified with the [dependency levels](#dependency-lev
 | `num_clamp <val> <min> <max>` | 2 | `awk` | Exact string comparison and selection; the output is one of the inputs. Indirect: `num_is_integer` (level 1). |
 | `num_muldiv <a> <b> <c> <mode>` | 2 | `awk`, shell `printf` | Exact double-based arithmetic with documented bounds; `printf "%.0f"`. Indirect: `num_is_integer` (level 1). |
 | `fs_is_file`, `fs_is_dir`, `fs_is_readable`, `fs_is_writable`, `fs_is_exec`, `fs_is_empty_file`, `fs_is_nonempty_file`, `fs_is_symlink` | 1 | none | Pure POSIX shell (`test`). |
-| `fs_is_plain_text` | 2 | `od`, `awk` | Also `test` (level 1). Documented byte heuristic; see [Filesystem](#2-filesystem-checks-fssh). |
+| `fs_is_plain_text` | 2 | `od`, `awk` | Also `test` (level 1). Documented byte heuristic; see [Filesystem](#2-file-system-checks-fssh). |
 | `fs_is_world_writable <path>` | 2 | `ls` | Also `test` (level 1). Checks the others-write mode bit from the first field of `ls -ldL`; never reads file contents. |
 | `fs_is_owned_by_current_user <path>` | 2 | `ls`, `id` | Also `test` (level 1). Compares the owner from `ls -nldL` with the effective UID from `id -u`. |
 | `fs_mode_allows <path> <class> <perm>` | 2 | `ls` | Also `test` (level 1). Checks `r`/`w`/`x` for `user`/`group`/`other` from `ls -ldL`; `fs_is_world_writable` is the `other w` case. |
@@ -306,7 +315,7 @@ Every public function is classified with the [dependency levels](#dependency-lev
 | `str_empty`, `str_trim`, `str_trim_left`, `str_trim_right`, `str_starts_with`, `str_ends_with`, `str_contains`, `str_replace`, `str_remove_prefix`, `str_remove_suffix`, `str_repeat`, `str_join`, `str_quote` | 1 | none | Pure POSIX shell (`test`, `case`, parameter expansion, `printf`, `shift`). |
 | `str_lower`, `str_upper` | 2 | `od`, `awk`, shell `printf` | Implemented by a private internal helper; the mapping data (`src/case_data.sh`) is embedded in the library, not an external dependency. |
 | `str_len` | 2 | `od`, `awk` | UTF-8 validation and code-point counting over byte numbers. |
-| `str_is_valid_utf8 [str]` | 2 | `od`, `awk` | Silent predicate over `str_len`; reuses the same UTF-8 validation without printing output. |
+| `str_is_valid_utf8` | 2 | `od`, `awk` | Silent predicate over `str_len`; reuses the same UTF-8 validation without printing output. |
 | `str_len_bytes` | 2 | `wc`, `awk` | `awk` only normalizes the `wc` output (some BSD and macOS `wc` pad counts with leading blanks); the count itself comes from `wc -c`. |
 | `encoding_base64_encode` | 2 | `wc`, `od`, `awk`, shell `printf` | Also `test`, `case`, parameter expansion (level 1). |
 | `encoding_base64_decode` | 2 | `awk`, shell `printf` (format operand) | Input validation is pure POSIX shell (`case`, parameter expansion). |
@@ -352,7 +361,7 @@ The same convention applies to `num_to_decimal` and `num_randomize`: invalid inp
 ### Diagnostics (stderr)
 
 - Every diagnostic is written to **stderr**, never to stdout, and begins with `Poshli: <function>:` where `<function>` is the public function name (for example `Poshli: fs_is_plain_text: could not read file`).
-- The **presence or absence** of a diagnostic is contractual: a negative result is silent; an evaluation or usage failure emits a diagnostic. The exact message text is stable within a MAJOR version and must not be treated as a machine-readable interface across MAJOR versions.
+- The **presence or absence** of a diagnostic is contractual: a negative result is silent; an evaluation or usage failure emits a diagnostic. The prefix and exact message text are not a machine-readable interface: in `0.x` they may be adjusted in a MINOR release when documented here (for example, `0.2.0` changed the prefix from `poshli:` to `Poshli:`); from `1.0.0` onward the exact message text is stable within a MAJOR version.
 - Functions never emit partial **stdout** on failure except where a function's contract explicitly documents streaming output (`encoding_base64_decode` writes decoded bytes directly; `system_tmpdir` writes the path directly and may emit a partial path on a write error).
 - Status `2` is reserved for invalid usage in operational functions (a missing mandatory argument); predicates never return `2`.
 
@@ -438,7 +447,7 @@ The same convention applies to `num_to_decimal` and `num_randomize`: invalid inp
 | `str_join <separator> [item...]` | Prints the items joined by the separator on one line. The separator is mandatory; zero items print an empty line. Empty items are preserved (`str_join "," "" ""` prints `,`), and items may contain newlines. Returns `0` on success, `1` on a write error, and `2` when the separator is missing. |
 | `str_quote [str]` | Prints `<str>` as a single POSIX shell word: it is wrapped in single quotes and every embedded `'` is encoded as `'\''`. Evaluating the result as one word recovers the original bytes exactly, including spaces, tabs, newlines and shell metacharacters. The encoding is valid but not necessarily minimal (a leading or trailing quote can leave redundant empty quotes). With no argument it prints `''`. Returns `0` on success and `1` on a write error. It quotes data; it does not validate it. |
 
-*The operational functions that require multiple mandatory arguments (`str_replace`, `str_remove_prefix`, `str_remove_suffix`, `str_repeat` and `str_join`) return `2` when arguments are missing. `str_quote` has an optional argument, like `str_trim`, `str_trim_left`, `str_trim_right`, `str_lower`, `str_upper`, `str_len`, `str_is_valid_utf8` and `str_len_bytes`.*
+*The operational functions that require multiple mandatory arguments (`str_replace`, `str_remove_prefix`, `str_remove_suffix`, `str_repeat` and `str_join`) return `2` when arguments are missing. `str_quote` has an optional argument, like `str_trim`, `str_trim_left`, `str_trim_right`, `str_lower`, `str_upper`, `str_len` and `str_len_bytes`. The predicate `str_is_valid_utf8` treats an omitted argument as valid UTF-8.*
 
 ---
 

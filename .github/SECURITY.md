@@ -26,4 +26,4 @@ operating system, and steps to reproduce.
 Poshli is a POSIX shell function library. It executes no user-supplied
 commands and performs no network I/O. The relevant attack surface is input
 validation and the external POSIX utilities it invokes (`od`, `awk`, `wc`,
-`ls`, `id`). Reports about those utilities themselves are out of scope.
+`ls`, `id`, `sh`). Reports about those utilities themselves are out of scope.

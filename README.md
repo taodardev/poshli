@@ -77,14 +77,14 @@ Poshli is distributed as a single generated file (`poshli.sh`). To keep a
 project on a known, current version:
 
 - **Pin to a tag.** Copy `poshli.sh` from a specific release tag (for example
-  `v0.1.0`) and record that version in your project. Do not edit the generated
+  `v0.2.0`) and record that version in your project. Do not edit the generated
   bundle by hand.
 - **Verify at load (optional).** Assert the expected version before using the
   library:
 
   ```sh
   . ./poshli.sh
-  [ "${POSHLI_VERSION:-}" = "0.1.0" ] || { echo "unexpected Poshli version" >&2; exit 1; }
+  [ "${POSHLI_VERSION:-}" = "0.2.0" ] || { echo "unexpected Poshli version" >&2; exit 1; }
   ```
 
 - **Update by replacing the bundle.** To upgrade, replace `poshli.sh` with the
@@ -186,7 +186,7 @@ Poshli follows Semantic Versioning using the format:
 MAJOR.MINOR.PATCH
 ```
 
-The current version is exposed as `POSHLI_VERSION` (see [Library Metadata](#library-metadata-core)) and is currently `0.1.0`.
+The current version is exposed as `POSHLI_VERSION` (see [Library Metadata](#library-metadata-core)) and is currently `0.2.0`.
 
 ### PATCH — compatible fixes
 
@@ -211,6 +211,7 @@ Expected progression:
 ```text
 0.0.1 → 0.0.2  compatible fixes
       → 0.1.0  compatible features
+      → 0.2.0  compatible features
       → 1.0.0  first stable release
 ```
 
@@ -320,7 +321,7 @@ Every public function is classified with the [dependency levels](#dependency-lev
 
 | Variable | Description |
 | :--- | :--- |
-| `POSHLI_VERSION` | Constant string exposed by the loaded library containing the current Poshli release version (e.g. `'0.1.0'`). |
+| `POSHLI_VERSION` | Constant string exposed by the loaded library containing the current Poshli release version (e.g. `'0.2.0'`). |
 
 ---
 

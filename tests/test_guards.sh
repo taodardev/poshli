@@ -27,7 +27,7 @@ run_guard_test() {
 # ==============================================================================
 run_guard_test '
 	. ./src/core.sh
-	[ "$POSHLI_VERSION" = "0.1.0" ] && [ "$_POSHLI_CORE_LOADED" = "1" ] && ! command -v num_is_integer >/dev/null 2>&1
+	[ "$POSHLI_VERSION" = "0.2.0" ] && [ "$_POSHLI_CORE_LOADED" = "1" ] && ! command -v num_is_integer >/dev/null 2>&1
 '
 assert_true $? "Scenario 1: core.sh sets version and does not load other modules"
 
@@ -78,7 +78,7 @@ assert_true $? "Scenario 1: time.sh defines time_civil_to_day and does not load 
 # ==============================================================================
 run_guard_test '
 	. ./poshli.sh
-	[ "$POSHLI_VERSION" = "0.1.0" ] &&
+	[ "$POSHLI_VERSION" = "0.2.0" ] &&
 	[ "$_POSHLI_LOADED" = "1" ] &&
 	command -v num_is_integer >/dev/null 2>&1 &&
 	command -v fs_is_file >/dev/null 2>&1 &&
@@ -96,7 +96,7 @@ assert_true $? "Scenario 2: poshli.sh loads all modules and defines all function
 run_guard_test '
 	. ./src/core.sh
 	. ./poshli.sh
-	[ "$POSHLI_VERSION" = "0.1.0" ] &&
+	[ "$POSHLI_VERSION" = "0.2.0" ] &&
 	command -v num_is_integer >/dev/null 2>&1 &&
 	command -v fs_is_file >/dev/null 2>&1 &&
 	command -v str_trim >/dev/null 2>&1
@@ -154,7 +154,7 @@ run_guard_test '
 	. ./src/core.sh
 	. ./src/num.sh
 	. ./poshli.sh
-	[ "$POSHLI_VERSION" = "0.1.0" ] &&
+	[ "$POSHLI_VERSION" = "0.2.0" ] &&
 	command -v num_is_integer >/dev/null 2>&1 &&
 	command -v fs_is_file >/dev/null 2>&1 &&
 	command -v str_trim >/dev/null 2>&1
@@ -167,7 +167,7 @@ assert_true $? "Scenario 3: multiple modules (core + num) then poshli.sh loads a
 run_guard_test '
 	. ./poshli.sh
 	. ./src/core.sh
-	[ "$POSHLI_VERSION" = "0.1.0" ] && command -v num_is_integer >/dev/null 2>&1
+	[ "$POSHLI_VERSION" = "0.2.0" ] && command -v num_is_integer >/dev/null 2>&1
 '
 assert_true $? "Scenario 4: poshli.sh then core.sh is safe and keeps all functions"
 
@@ -205,7 +205,7 @@ assert_true $? "Scenario 4: poshli.sh then str.sh is safe and keeps all function
 run_guard_test '
 	. ./src/core.sh
 	. ./src/core.sh
-	[ "$POSHLI_VERSION" = "0.1.0" ]
+	[ "$POSHLI_VERSION" = "0.2.0" ]
 '
 assert_true $? "Scenario 5: core.sh loaded repeatedly is idempotent"
 
@@ -261,7 +261,7 @@ assert_true $? "Scenario 5: encoding.sh loaded repeatedly is idempotent"
 run_guard_test '
 	. ./poshli.sh
 	. ./poshli.sh
-	[ "$POSHLI_VERSION" = "0.1.0" ] && command -v num_is_integer >/dev/null 2>&1
+	[ "$POSHLI_VERSION" = "0.2.0" ] && command -v num_is_integer >/dev/null 2>&1
 '
 assert_true $? "Scenario 5: poshli.sh loaded repeatedly is idempotent"
 
@@ -277,7 +277,7 @@ run_guard_test '
 	. ./src/encoding.sh
 	. ./src/time.sh
 	. ./poshli.sh
-	[ "$POSHLI_VERSION" = "0.1.0" ] &&
+	[ "$POSHLI_VERSION" = "0.2.0" ] &&
 	command -v num_is_integer >/dev/null 2>&1 &&
 	command -v fs_is_file >/dev/null 2>&1 &&
 	command -v system_is_root >/dev/null 2>&1 &&
@@ -307,7 +307,7 @@ run_guard_test '
 	unset _mod
 	case $- in *a*) : ;; *) exit 1 ;; esac
 	[ -z "$(env | grep -E "^(_POSHLI_[A-Z_]*|POSHLI_VERSION|_poshli_[a-z0-9_]*)=")" ] || exit 1
-	[ "$POSHLI_VERSION" = "0.1.0" ] &&
+	[ "$POSHLI_VERSION" = "0.2.0" ] &&
 	[ "$_POSHLI_CASE_LOADED" = "1" ] &&
 	[ -n "$_POSHLI_CASE_LOWER" ] &&
 	command -v str_trim >/dev/null 2>&1

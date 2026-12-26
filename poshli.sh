@@ -27,7 +27,7 @@ esac
 if [ -z "${_POSHLI_CORE_LOADED+x}" ]; then
 _POSHLI_CORE_LOADED=1
 
-POSHLI_VERSION='0.1.0'
+POSHLI_VERSION='0.2.0'
 fi
 if [ -n "${_poshli_allexport_mod+x}" ]; then
 	unset _poshli_allexport_mod

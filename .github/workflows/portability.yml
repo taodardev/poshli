@@ -1,0 +1,155 @@
+# Poshli - CI portability checks: macOS, FreeBSD and MSYS2
+#
+# SPDX-License-Identifier: LGPL-3.0-only
+# Copyright (C) Taodar
+# This file is part of Poshli. See LICENSE for the full license text.
+
+name: Poshli - Portability
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS
+    # macos-latest (arm64) sufre saturación intermitente de runners y se
+    # cancela sin ejecutar. Se usa macos-26-intel (x64, Intel) para garantizar
+    # ejecución en cada push/PR. Revisar antes de otoño 2027, cuando GitHub
+    # prevé retirar la arquitectura Intel de macOS.
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install GNU Make
+        run: brew install make
+
+      - name: Run Poshli tests
+        run: |
+          gmake check-bundle
+          gmake test
+          gmake test-bundle
+
+  freebsd:
+    name: FreeBSD
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Run tests in FreeBSD VM
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
+        with:
+          release: "14.5"
+          prepare: |
+            pkg install -y gmake
+          run: |
+            uname -a
+            gmake check-bundle
+            gmake test
+            gmake test-bundle
+
+  msys2:
+    name: Windows - MSYS2
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Configure line endings
+        shell: pwsh
+        run: git config --global core.autocrlf input
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
+        with:
+          msystem: MSYS
+          update: true
+          install: make gawk coreutils diffutils
+
+      - name: Environment
+        run: uname -a
+
+      - name: Run Poshli tests
+        run: |
+          make check-bundle
+          make test
+          make test-bundle
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dash busybox gawk mawk devscripts ksh
+
+      - name: Install shellcheck 0.10.0
+        run: |
+          SC_VERSION=0.10.0
+          SC_FILE=shellcheck-v${SC_VERSION}.linux.x86_64.tar.xz
+          SC_SHA256=6c881ab0698e4e6ea235245f22832860544f17ba386442fe7e9d629f8cbedf87
+          tmpdir=$(mktemp -d)
+          curl -fsSL "https://github.com/koalaman/shellcheck/releases/download/v${SC_VERSION}/${SC_FILE}" -o "$tmpdir/$SC_FILE"
+          printf '%s  %s\n' "$SC_SHA256" "$tmpdir/$SC_FILE" | sha256sum -c -
+          tar -xJf "$tmpdir/$SC_FILE" -C "$tmpdir"
+          echo "$tmpdir/shellcheck-v${SC_VERSION}" >> "$GITHUB_PATH"
+          shellcheck --version | head -n1
+
+      - name: Static gates
+        run: |
+          make check-bundle
+          make api-inventory
+          make check-bashisms
+          make check-hygiene
+          tools/ci/shellcheck.sh
+
+      - name: Check examples
+        run: make check-examples
+
+      - name: Shell matrix
+        run: |
+          for s in dash "busybox sh" "bash --posix" ksh; do
+            for t in test test-bundle; do
+              printf '\n===== %s / %s =====\n' "$s" "$t"
+              POSHLI_TEST_SHELL="$s" make "$t"
+            done
+          done
+
+      - name: awk matrix
+        run: |
+          for impl in gawk mawk busybox-awk; do
+            d=$(mktemp -d)
+            case $impl in
+              gawk) ln -s "$(command -v gawk)" "$d/awk" ;;
+              mawk) ln -s "$(command -v mawk)" "$d/awk" ;;
+              busybox-awk)
+                printf '#!/bin/sh\nexec busybox awk "$@"\n' > "$d/awk"
+                chmod +x "$d/awk"
+                ;;
+            esac
+            for t in test test-bundle; do
+              printf '\n===== awk=%s / %s =====\n' "$impl" "$t"
+              PATH="$d:$PATH" POSHLI_TEST_SHELL=dash make "$t"
+            done
+            rm -rf "$d"
+          done

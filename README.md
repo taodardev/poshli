@@ -20,11 +20,15 @@
 
 ## Installation
 
-Copy the generated `poshli.sh` file into your project or install it:
+Copy the generated `poshli.sh` file and the legal notices into your project or install them:
 
 ```sh
 cp poshli.sh /path/to/your/project/lib/poshli.sh
+cp LICENSE NOTICE /path/to/your/project/lib/
+cp -R LICENSES /path/to/your/project/lib/
 ```
+
+Keep `LICENSE`, `NOTICE` and `LICENSES/` next to `poshli.sh`; the bundle header references them.
 
 Or install to the default user location:
 
@@ -667,7 +671,9 @@ The case-mapping data embedded in `src/case_data.sh` and in the generated `poshl
 
 SPDX-License-Identifier: `LGPL-3.0-only`
 
-Poshli is free software; you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation, version **3 of the License only**. See [LICENSE](LICENSE) for the full license text.
+Poshli is free software; you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation, version **3 of the License only**. See [LICENSE](LICENSE) for the full license text. LGPL-3.0-only incorporates the terms of GPL-3.0-only; see [LICENSES/GPL-3.0-only.txt](LICENSES/GPL-3.0-only.txt) for the full GPLv3 text.
+
+The third-party notices are collected in [NOTICE](NOTICE).
 
 ### Unicode Character Database
 

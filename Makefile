@@ -71,14 +71,16 @@ test-bundle: bundle
 
 install: bundle
 	@printf 'Installing poshli.sh to %s...\n' "$(LIBDIR)"
-	@mkdir -p "$(LIBDIR)"
-	@cp poshli.sh "$(LIBDIR)/poshli.sh"
-	@chmod 644 "$(LIBDIR)/poshli.sh"
+	@mkdir -p "$(LIBDIR)/LICENSES"
+	@cp poshli.sh LICENSE NOTICE "$(LIBDIR)/"
+	@cp LICENSES/Unicode-DFS-2016.txt LICENSES/GPL-3.0-only.txt "$(LIBDIR)/LICENSES/"
+	@chmod 644 "$(LIBDIR)/poshli.sh" "$(LIBDIR)/LICENSE" "$(LIBDIR)/NOTICE" "$(LIBDIR)/LICENSES/Unicode-DFS-2016.txt" "$(LIBDIR)/LICENSES/GPL-3.0-only.txt"
 	@printf 'Successfully installed poshli.sh to %s/poshli.sh\n' "$(LIBDIR)"
 
 uninstall:
 	@printf 'Removing %s/poshli.sh...\n' "$(LIBDIR)"
-	@rm -f "$(LIBDIR)/poshli.sh"
+	@rm -f "$(LIBDIR)/poshli.sh" "$(LIBDIR)/LICENSE" "$(LIBDIR)/NOTICE" "$(LIBDIR)/LICENSES/Unicode-DFS-2016.txt" "$(LIBDIR)/LICENSES/GPL-3.0-only.txt"
+	@rmdir "$(LIBDIR)/LICENSES" 2>/dev/null || true
 	@rmdir "$(LIBDIR)" 2>/dev/null || true
 	@printf 'Successfully uninstalled Poshli.\n'
 
